@@ -20,7 +20,7 @@ from .metrics import all_metrics
 
 
 def run(cfg: dict, window: str, agent_name: str, model: str | None, seed: int, max_days: int | None = None,
-        tag: str = "", temperature: float = 0.7, agent_args: dict | None = None) -> Path:
+        tag: str = "", temperature: float = 0.0, agent_args: dict | None = None) -> Path:
     snap = Snapshot(Path(cfg["paths"]["snapshots"]) / window)
     days = snap.days[:max_days] if max_days else snap.days
     ex = cfg["execution"]
@@ -86,7 +86,7 @@ def main():
     ap.add_argument("--model", default=None)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--max-days", type=int, default=None)
-    ap.add_argument("--temperature", type=float, default=0.7)
+    ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--tag", default="", help="suffix for the run folder, e.g. an ablation name")
     ap.add_argument("--agent-args", default="{}", help='JSON kwargs for the agent, e.g. \'{"gate": false}\'')
     ap.add_argument("--config", default=None)

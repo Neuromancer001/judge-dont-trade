@@ -11,7 +11,7 @@
 | 3 | SPY 只缓存 14 天，相对 SPY 的指标（Sharpe/IR/α）只基于 4 天计算 | 主基准改为**等权 buy-and-hold**（总收益口径），SPY 完整下载作为参考 | `metrics.py::ew_buy_and_hold` |
 | 4 | 只有一个窗口（2025/3–6，含关税冲击），而且早于多数模型的知识截止日期 | **两个窗口**：`orig`（2025-03-03 → 06-30，83 天，用于和原文对比）和 `fresh`（2026-07-01 → 10-30，86 天，晚于模型截止日期） | `configs/benchmark.yaml` |
 | 5 | 论文主实验不计成本 | 单边 **10 bps**；同时记录 gross 和 net 两条 NAV，报告成本拖累和换手率 | `env.py::Book` |
-| 6 | 每个模型只跑一次，只看累计收益 | **≥3 seeds**，加上 stationary bootstrap 配对检验（vs EW-B&H，以及框架之间两两比较） | `metrics.py::paired_test` |
+| 6 | 只看累计收益，没有统计检验 | 单 seed、**temperature 0**（降低采样方差），加上按天做的 stationary bootstrap 配对检验（vs EW-B&H，以及框架之间两两比较）；主要证据看决策层指标 | `metrics.py::paired_test` |
 | 7 | 只有组合层指标 | **决策层指标**：每个 (股票, 日) 的方向信号对次日开盘→开盘收益的截面 IC 和 hit rate，样本量从 83 提高到 20×83 | `metrics.py::decision_metrics` |
 | 8 | 数据访问没有约束 | 所有数据只能经由 `PITView` 获取，每次返回都断言时间戳 < 决策日；每天把实际看到的最大时间戳写进日志，并有单元测试 | `env.py::PITView`、`tests/` |
 | 9 | 不报推理成本 | 每个 run 记录 token、调用次数、延迟（以及美元，需在 config 填入单价）；LLM 响应按内容寻址缓存，可以零成本复现 | `llm.py` |
@@ -34,7 +34,7 @@
 | 组合（net 和 gross）| 累计收益、相对 EW-B&H 的超额、Sharpe、Sortino、最大回撤、IR |
 | 交易 | 日均换手、成本拖累、交易次数、交易天数占比、平均现金比例 |
 | 决策 | 截面 Spearman IC（均值和 t 值）、去市场后的 hit rate |
-| 统计 | seed 间 mean ± std；对 seed 平均后的日收益和 EW-B&H 做 stationary bootstrap（块长 5，5000 次）得到 95% CI 和 p 值 |
+| 统计 | 对日收益差做 stationary bootstrap（块长 5，5000 次），得到 95% CI 和 p 值；IC 的 t 值基于 83 个截面 |
 | 效率 | token、调用次数、延迟、美元 |
 
 ## 4. 参考结果（`orig` 窗口，非 LLM 基线）
@@ -46,7 +46,7 @@
 | 20 日动量 top-5 | +4.35% | +3.42% | −13.7% | 0.158 |
 | Random（seed 0/1/2）| +2.34 / +4.17 / +4.44% | +1.40 / +3.24 / +3.50% | ≈ −12 ~ −13% | ≈ 0.10 |
 
-> **随机 agent 在 3 个 seed 上全部跑赢 buy-and-hold。** 这说明在 4 个月的窗口里，单次运行的累计收益差异主要是噪声，必须做多 seed 和显著性检验。这一条可以作为论文的 motivating finding。
+> **随机 agent 在 3 个 seed 上全部跑赢 buy-and-hold；开发阶段 L1（temperature 0.7）的 3 个 seed 超额从 −2.77% 到 +2.12% 不等。** 这说明在 4 个月的窗口里，单次运行的累计收益差异很大一部分是噪声。本项目只跑单 seed，所以组合层面的差距要结合 bootstrap 检验和决策层 IC 来解读，不能单看累计收益。这一条可以写进 limitations，也可以作为 motivating finding。
 
 ## 5. 框架阶梯（所有 LLM 框架都用同一个 `PITView`、同一组输入字段、同样的撮合和成本）
 
