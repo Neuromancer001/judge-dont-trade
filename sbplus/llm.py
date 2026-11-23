@@ -116,3 +116,14 @@ def parse_json(text: str) -> dict:
     except json.JSONDecodeError:
         obj = repair_json(t, return_objects=True)
         return obj if isinstance(obj, dict) else {}
+
+
+def json_items(obj, key: str) -> list[dict]:
+    """obj[key] as a list of dicts, tolerating a bare list at the top level and non-dict entries."""
+    if isinstance(obj, list):
+        items = obj
+    elif isinstance(obj, dict):
+        items = obj.get(key) or []
+    else:
+        items = []
+    return [x for x in items if isinstance(x, dict)] if isinstance(items, list) else []

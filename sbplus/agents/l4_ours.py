@@ -28,7 +28,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
-from ..llm import parse_json
+from ..llm import json_items, parse_json
 from .baselines import Agent
 from .common import FUND_KEYS_ANON, INFO_SETS, SHARED_SYSTEM, market_prefix, render_symbol
 from .l4_event import FOCUS_ROLE
@@ -176,7 +176,7 @@ class CalibratedPMAgent(Agent):
         for attempt in range(2):
             out = self.llm.chat(msgs, role="analyst", meta={"date": d, "attempt": attempt})
             obj = parse_json(out["content"])
-            if len(obj.get("analysis", []) or []) >= len(self.universe) // 2:
+            if len(json_items(obj, "analysis")) >= len(self.universe) // 2:
                 break
             msgs = msgs + [{"role": "assistant", "content": out["content"]},
                            {"role": "user", "content": "Return only the JSON object following the schema."}]
@@ -184,7 +184,7 @@ class CalibratedPMAgent(Agent):
             self.failures += 1
 
         raw = {}
-        for a in obj.get("analysis", []) or []:
+        for a in json_items(obj, "analysis"):
             s = str(a.get("symbol", "")).upper()
             if self.anon:
                 s = self.unalias.get(s, "")
@@ -237,7 +237,7 @@ class CalibratedPMAgent(Agent):
                     f"{FOCUS_ROLE.format(h=self.h)}")
             out = self.llm.chat([{"role": "system", "content": SHARED_SYSTEM}, {"role": "user", "content": user}],
                                 role="overlay", meta={"date": d, "n": len(cand)})
-            for a in parse_json(out["content"]).get("analysis", []) or []:
+            for a in json_items(parse_json(out["content"]), "analysis"):
                 s = str(a.get("symbol", "")).upper()
                 if s not in cand:
                     continue

@@ -24,7 +24,7 @@ import json
 
 import numpy as np
 
-from ..llm import parse_json
+from ..llm import json_items, parse_json
 from .baselines import Agent
 from .common import SHARED_SYSTEM, render_symbol
 
@@ -96,7 +96,7 @@ class EventDrivenAgent(Agent):
             user = f"# Trading day {d}\n## Headlines (published before today)\n\n" + "\n".join(heads) + f"\n\n---\n{TRIAGE_ROLE}"
             out = self.llm.chat([{"role": "system", "content": SHARED_SYSTEM}, {"role": "user", "content": user}],
                                 role="triage", meta={"date": d})
-            for f in parse_json(out["content"]).get("flagged", []) or []:
+            for f in json_items(parse_json(out["content"]), "flagged"):
                 s = str(f.get("symbol", "")).upper()
                 if s in self.universe:
                     flagged.setdefault(s, f"{f.get('event', '')}: {f.get('why', '')}")
@@ -115,7 +115,7 @@ class EventDrivenAgent(Agent):
             obj = parse_json(out["content"])
             if not obj.get("analysis"):
                 self.failures += 1
-            for a in obj.get("analysis", []) or []:
+            for a in json_items(obj, "analysis"):
                 s = str(a.get("symbol", "")).upper()
                 if s not in focus:
                     continue

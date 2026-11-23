@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from ..features import daily_ic, forward_returns
-from ..llm import parse_json
+from ..llm import json_items, parse_json
 from .baselines import Agent
 from .common import SHARED_SYSTEM, market_prefix, tilt_portfolio
 
@@ -55,7 +55,7 @@ class TrackRecordEnsemble(Agent):
         out = self.llm.chat([{"role": "system", "content": SHARED_SYSTEM}, {"role": "user", "content": user}],
                             role=f"spec_{k}", meta={"date": view.asof})
         sc = {}
-        for a in parse_json(out["content"]).get("analysis", []) or []:
+        for a in json_items(parse_json(out["content"]), "analysis"):
             s = str(a.get("symbol", "")).upper()
             if s not in self.universe:
                 continue

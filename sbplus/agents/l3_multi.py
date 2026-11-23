@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 
-from ..llm import parse_json
+from ..llm import json_items, parse_json
 from .baselines import Agent
 from .common import SHARED_SYSTEM, render_portfolio, schema, to_decision
 
@@ -81,7 +81,7 @@ class MultiAgent(Agent):
             txt = self._call(f"analyst_{role}",
                              f"# Trading day {d}\n## {role.title()} data (as of the previous close)\n\n{data[role]}\n\n---\n"
                              f"## Your role\n{desc}\n\n## Output\n{ANALYST_SCHEMA}", d)
-            reports[role] = parse_json(txt).get("reports", [])
+            reports[role] = json_items(parse_json(txt), "reports")
 
         ctx = f"# Trading day {d}\n## Analyst reports\n{json.dumps(reports, ensure_ascii=False)}\n\n"
         bull = self._call("bull", f"{ctx}---\n## Your role\n{BULL}", d)
@@ -94,21 +94,23 @@ class MultiAgent(Agent):
         pm_user = f"{ctx}---\n## Your role\n{PM}\n\n{pf_block}## Output\n{schema(self.max_w, self.cost)}"
         pm_txt = self._call("pm", pm_user, d)
         pm = parse_json(pm_txt)
-        if len(pm.get("decisions", []) or []) < len(self.universe) // 2:
+        pm = pm if isinstance(pm, dict) else {"decisions": pm if isinstance(pm, list) else []}
+        if len(json_items(pm, "decisions")) < len(self.universe) // 2:
             pm = parse_json(self._call("pm_retry", pm_user + "\n\nReturn ONLY the JSON object.", d))
-            self.failures += int(len(pm.get("decisions", []) or []) < len(self.universe) // 2)
+            pm = pm if isinstance(pm, dict) else {"decisions": pm if isinstance(pm, list) else []}
+            self.failures += int(len(json_items(pm, "decisions")) < len(self.universe) // 2)
 
         risk_user = (f"{ctx}## Portfolio manager's proposal\n{json.dumps(pm, ensure_ascii=False)}\n\n---\n"
                      f"## Your role\n{RISK}\n\n{pf_block}## Output\n{RISK_SCHEMA.replace('MAXW', str(self.max_w))}")
         risk = parse_json(self._call("risk", risk_user, d))
-        changes = {str(c.get("symbol", "")).upper(): c for c in (risk.get("changes") or []) if isinstance(c, dict)}
-        final_list = [changes.pop(str(x.get("symbol", "")).upper(), x) for x in (pm.get("decisions") or [])]
+        risk = risk if isinstance(risk, dict) else {"changes": risk if isinstance(risk, list) else []}
+        changes = {str(c.get("symbol", "")).upper(): c for c in json_items(risk, "changes")}
+        final_list = [changes.pop(str(x.get("symbol", "")).upper(), x) for x in json_items(pm, "decisions")]
         final_list += list(changes.values())  # symbols the PM omitted
         final = {"market_view": pm.get("market_view", ""), "decisions": final_list}
 
         dec = to_decision(final, self.universe)
-        dec["meta"]["risk_changed"] = sorted(str(c.get("symbol", "")).upper() for c in (risk.get("changes") or [])
-                                             if isinstance(c, dict))
+        dec["meta"]["risk_changed"] = sorted(str(c.get("symbol", "")).upper() for c in json_items(risk, "changes"))
         dec["meta"]["risk_assessment"] = risk.get("assessment", "")
         dec["meta"]["analyst_scores"] = {r: {x.get("symbol"): x.get("score") for x in v} for r, v in reports.items()}
         trades = {s: a for s, a in dec.get("actions", {}).items() if a != "HOLD"}
