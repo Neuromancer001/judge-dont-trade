@@ -1,0 +1,82 @@
+{
+ "net": {
+  "cum_return": -0.019337854537814336,
+  "ann_vol": 0.1238023532736259,
+  "sharpe": -0.4009194813416444,
+  "sortino": -0.5613763602845616,
+  "max_drawdown": -0.0678220315426642,
+  "excess_cum_vs_ew_bh": -0.06146498879723683,
+  "info_ratio": -2.461669194938855
+ },
+ "gross": {
+  "cum_return": -0.0018932084533903604,
+  "ann_vol": 0.12392135950241619,
+  "sharpe": 0.016451190556786486,
+  "sortino": 0.02353669355700703,
+  "max_drawdown": -0.06341368091172461
+ },
+ "trading": {
+  "avg_daily_turnover": 0.204866784032104,
+  "total_cost_usd": 1753.2191490902328,
+  "cost_drag": 0.017444646084425475,
+  "n_trades": 486,
+  "pct_days_traded": 0.9767441860465116,
+  "avg_cash_weight": 0.07545074619248723
+ },
+ "decision": {
+  "n_signals": 1696,
+  "ic_mean": -0.041604743807659446,
+  "ic_tstat": -1.2415387389734969,
+  "ic_days": 86,
+  "hit_rate_xs": 0.5016926201760324,
+  "ic1_mean": -0.041604743807659446,
+  "ic1_t": -1.2415387389734969,
+  "icmn1_mean": -0.01699143369890004,
+  "icmn1_t": -0.574295800105208,
+  "ic5_mean": 0.003996959352066975,
+  "ic5_t": 0.06359049842758387,
+  "icmn5_mean": -0.044207011878370506,
+  "icmn5_t": -0.7458927280163482
+ },
+ "vs_ew_bh_test": {
+  "mean_daily_diff_bps": -7.067854183050501,
+  "ann_diff": -0.1781099254128726,
+  "ci95_ann_diff": [
+   -0.4087160930482581,
+   0.05081428250960148
+  ],
+  "p_two_sided": 0.1296
+ },
+ "n_days": 86,
+ "run": {
+  "window": "fresh",
+  "agent": "l2_react",
+  "model": "deepseek-chat",
+  "seed": 0,
+  "temperature": 0.0,
+  "agent_args": {},
+  "tag": "",
+  "days": 86,
+  "wall_s": 757.3,
+  "parse_failures": 0
+ },
+ "usage": {
+  "calls": 362,
+  "cached_calls": 102,
+  "prompt_tokens": 2240317,
+  "completion_tokens": 192796,
+  "latency_s": 1041.8600000000001,
+  "by_role": {
+   "react_step": {
+    "calls": 362,
+    "prompt_tokens": 2240317,
+    "completion_tokens": 192796
+   }
+  },
+  "billed_prompt_tokens": 1620410,
+  "billed_cache_hit_tokens": 1090816,
+  "billed_completion_tokens": 138390,
+  "usd": null,
+  "usd_billed": null
+ }
+}
