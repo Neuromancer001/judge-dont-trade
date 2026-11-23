@@ -68,9 +68,11 @@ llm_profiles:
   # Qwen3.5 released 2026-02-16 -> training data predates the fresh window (2026-07-01).
   # VERIFY the exact model id in the Bailian console (prefer a dated snapshot for reproducibility).
   qwen3.5-flash:
-    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
-    model: qwen3.5-flash
+    # workspace-specific OpenAI-compatible endpoint (Beijing); pinned dated snapshot
+    base_url: https://ws-6758eyey5wk12yhn.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
+    model: qwen3.5-flash-2026-02-23
     api_key_env: DASHSCOPE_API_KEY
+    extra_body: {enable_thinking: false}   # non-thinking, comparable to deepseek-chat
     max_tokens: 8000
     timeout_sec: 300
     price_in: null

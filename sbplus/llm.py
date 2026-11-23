@@ -49,6 +49,8 @@ class LLM:
             kw = dict(model=self.model, messages=messages, temperature=self.temperature, max_tokens=max_tokens)
             if tools:
                 kw["tools"] = tools
+            if self.p.get("extra_body"):
+                kw["extra_body"] = self.p["extra_body"]  # provider-specific switches, e.g. enable_thinking
             resp = self.client.chat.completions.create(**kw)
             msg = resp.choices[0].message
             out = {
