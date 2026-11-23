@@ -1,27 +1,27 @@
 {
  "net": {
-  "cum_return": 0.007998641207173529,
-  "ann_vol": 0.11107584185314458,
-  "sharpe": 0.2650898147079048,
-  "sortino": 0.3799364465991084,
-  "max_drawdown": -0.08265314190228668,
-  "excess_cum_vs_ew_bh": -0.034128493052248965,
-  "info_ratio": -1.6970007441479014
+  "cum_return": 0.008011119421043267,
+  "ann_vol": 0.11105887431814233,
+  "sharpe": 0.26544014086085843,
+  "sortino": 0.3804519763710813,
+  "max_drawdown": -0.08263440954532097,
+  "excess_cum_vs_ew_bh": -0.03411601483837923,
+  "info_ratio": -1.6964571445693886
  },
  "gross": {
-  "cum_return": 0.01690298855375927,
-  "ann_vol": 0.11092495656376998,
-  "sharpe": 0.4976594745029477,
-  "sortino": 0.7209334400559803,
-  "max_drawdown": -0.07878375430924878
+  "cum_return": 0.016911327432476142,
+  "ann_vol": 0.11093093315918491,
+  "sharpe": 0.4978552060166687,
+  "sortino": 0.7212290607385194,
+  "max_drawdown": -0.07878143457094544
  },
  "trading": {
-  "avg_daily_turnover": 0.10217746578088888,
-  "total_cost_usd": 882.2374998780708,
-  "cost_drag": 0.008904347346586001,
-  "n_trades": 260,
-  "pct_days_traded": 0.9651162790697675,
-  "avg_cash_weight": 0.15949325129489075
+  "avg_daily_turnover": 0.10214532303350152,
+  "total_cost_usd": 881.9648969231429,
+  "cost_drag": 0.00890020801143255,
+  "n_trades": 259,
+  "pct_days_traded": 0.9534883720930233,
+  "avg_cash_weight": 0.15959358716312994
  },
  "decision": {
   "n_signals": 1720,
@@ -31,11 +31,11 @@
   "hit_rate_xs": 0.5075581395348837
  },
  "vs_ew_bh_test": {
-  "mean_daily_diff_bps": -3.929764913260351,
-  "ann_diff": -0.09903007581416085,
+  "mean_daily_diff_bps": -3.928399480423786,
+  "ann_diff": -0.0989956669066794,
   "ci95_ann_diff": [
-   -0.24963966812515861,
-   0.06746222257424406
+   -0.2495831538497495,
+   0.06744980804985383
   ],
   "p_two_sided": 0.2272
  },
@@ -45,11 +45,11 @@
   "agent": "b0_random",
   "model": null,
   "seed": 2,
-  "temperature": 0.7,
+  "temperature": 0.0,
   "agent_args": {},
   "tag": "",
   "days": 86,
-  "wall_s": 0.1,
+  "wall_s": 0.2,
   "parse_failures": 0
  }
 }

@@ -116,15 +116,30 @@ class Book:
         return self.cash + sum(q * px[s] for s, q in self.shares.items())
 
     def rebalance(self, targets: dict, px: pd.Series, cost_bps: float) -> tuple[float, float]:
-        """targets: symbol -> target weight (only symbols to change). Returns (notional, cost)."""
+        """targets: symbol -> target weight (only symbols to change). Returns (notional, cost).
+
+        Weights refer to the portfolio value AFTER paying this trade's costs, so a fully invested
+        target never needs borrowing (solved by fixed-point iteration; converges in ~3 steps)."""
         v = self.value(px)
-        notional = 0.0
-        for s, w in targets.items():
-            new_q = w * v / px[s]
-            notional += abs(new_q - self.shares.get(s, 0.0)) * px[s]
-            self.cash -= (new_q - self.shares.get(s, 0.0)) * px[s]
-            self.shares[s] = new_q
-        cost = notional * cost_bps / 1e4
+        c = cost_bps / 1e4
+        v_post = v
+        for _ in range(4):
+            notional = sum(abs(w * v_post / px[s] - self.shares.get(s, 0.0)) * px[s] for s, w in targets.items())
+            v_post = v - notional * c
+        dq = {s: w * v_post / px[s] - self.shares.get(s, 0.0) for s, w in targets.items()}
+        # no borrowing: if buys + costs exceed available cash, scale the buys down proportionally
+        flow = sum(q * px[s] for s, q in dq.items())
+        cash_after = self.cash - flow - c * sum(abs(q) * px[s] for s, q in dq.items())
+        if cash_after < 0:
+            buys = sum(q * px[s] for s, q in dq.items() if q > 0)
+            if buys > 0:
+                scale = max(0.0, (buys + cash_after / (1 + c)) / buys)
+                dq = {s: (q * scale if q > 0 else q) for s, q in dq.items()}
+        notional = sum(abs(q) * px[s] for s, q in dq.items())
+        for s, q in dq.items():
+            self.cash -= q * px[s]
+            self.shares[s] = self.shares.get(s, 0.0) + q
+        cost = notional * c
         self.cash -= cost
         return notional, cost
 

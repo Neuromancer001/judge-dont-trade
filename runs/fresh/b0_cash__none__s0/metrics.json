@@ -39,7 +39,7 @@
   "agent": "b0_cash",
   "model": null,
   "seed": 0,
-  "temperature": 0.7,
+  "temperature": 0.0,
   "agent_args": {},
   "tag": "",
   "days": 86,

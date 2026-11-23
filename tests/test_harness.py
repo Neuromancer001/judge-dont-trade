@@ -47,7 +47,7 @@ def test_costs_are_charged(snap):
     env = MarketEnv(snap, CFG)
     env.step(snap.days[0], {"weights": {"AAPL": 0.2}})
     row = env.nav_rows[0]
-    assert row["cost"] == pytest.approx(0.2 * CFG["execution"]["initial_cash"] * CFG["execution"]["cost_bps"] / 1e4, rel=1e-6)
+    assert row["cost"] == pytest.approx(0.2 * CFG["execution"]["initial_cash"] * CFG["execution"]["cost_bps"] / 1e4, rel=1e-3)
     assert row["nav"] < row["nav_gross"]
 
 
@@ -56,3 +56,10 @@ def test_weight_caps(snap):
     tg = env.sanitize({s: 0.9 for s in snap.universe}, {})
     assert max(tg.values()) <= CFG["execution"]["max_weight"] + 1e-12
     assert sum(tg.values()) <= 1.0 + 1e-9
+
+
+def test_no_leverage_when_fully_invested(snap):
+    env = MarketEnv(snap, CFG)
+    for d in snap.days[:3]:
+        env.step(d, {"weights": {s: 1 / len(snap.universe) for s in snap.universe}})
+        assert env.net.cash >= -1e-6 * env.net.value(snap.tr_open.loc[d])

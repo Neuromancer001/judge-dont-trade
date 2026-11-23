@@ -1,27 +1,27 @@
 {
  "net": {
-  "cum_return": 0.02335197243106446,
-  "ann_vol": 0.2358144774675173,
-  "sharpe": 0.4129196259066567,
-  "sortino": 0.6140883923366031,
-  "max_drawdown": -0.1295829236960796,
-  "excess_cum_vs_ew_bh": 0.014036894142636314,
-  "info_ratio": 0.7796500582928171
+  "cum_return": 0.023337907986290318,
+  "ann_vol": 0.23579001565538246,
+  "sharpe": 0.41276114927562557,
+  "sortino": 0.6138636497488859,
+  "max_drawdown": -0.1295696825290925,
+  "excess_cum_vs_ew_bh": 0.014022829697862171,
+  "info_ratio": 0.7787661484945195
  },
  "gross": {
-  "cum_return": 0.031621937313508486,
-  "ann_vol": 0.2355894929752247,
-  "sharpe": 0.5168503897668073,
-  "sortino": 0.7715076653610868,
-  "max_drawdown": -0.12801806710998342
+  "cum_return": 0.03164391294402713,
+  "ann_vol": 0.23561611509723185,
+  "sharpe": 0.517091854690755,
+  "sortino": 0.771917931951385,
+  "max_drawdown": -0.12803001281733928
  },
  "trading": {
-  "avg_daily_turnover": 0.09739664433015188,
-  "total_cost_usd": 784.633335710147,
-  "cost_drag": 0.008269964882444037,
-  "n_trades": 265,
-  "pct_days_traded": 0.9759036144578314,
-  "avg_cash_weight": 0.13263291429400365
+  "avg_daily_turnover": 0.09736853574744804,
+  "total_cost_usd": 784.4076760439913,
+  "cost_drag": 0.008306004957736732,
+  "n_trades": 264,
+  "pct_days_traded": 0.963855421686747,
+  "avg_cash_weight": 0.1327059037858817
  },
  "decision": {
   "n_signals": 1660,
@@ -31,11 +31,11 @@
   "hit_rate_xs": 0.48734939759036144
  },
  "vs_ew_bh_test": {
-  "mean_daily_diff_bps": 1.6313676979012,
-  "ann_diff": 0.04111046598711024,
+  "mean_daily_diff_bps": 1.629484048312804,
+  "ann_diff": 0.04106299801748266,
   "ci95_ann_diff": [
-   -0.1254729031076936,
-   0.25643666858243275
+   -0.12555514385744962,
+   0.25635002607886836
   ],
   "p_two_sided": 0.764
  },
@@ -45,7 +45,9 @@
   "agent": "b0_random",
   "model": null,
   "seed": 0,
-  "temperature": 0.7,
+  "temperature": 0.0,
+  "agent_args": {},
+  "tag": "",
   "days": 83,
   "wall_s": 0.2,
   "parse_failures": 0

@@ -1,27 +1,27 @@
 {
  "net": {
-  "cum_return": 0.04561602759241867,
-  "ann_vol": 0.11632132255007703,
-  "sharpe": 1.1814394676097777,
-  "sortino": 1.757531675930212,
-  "max_drawdown": -0.055431103535356296,
-  "excess_cum_vs_ew_bh": 0.003488893332996179,
-  "info_ratio": 0.21322823698382368
+  "cum_return": 0.04560547319837727,
+  "ann_vol": 0.116306960744991,
+  "sharpe": 1.1813166765782865,
+  "sortino": 1.7573659167093028,
+  "max_drawdown": -0.05542542392995997,
+  "excess_cum_vs_ew_bh": 0.0034783389389547725,
+  "info_ratio": 0.21248487569225968
  },
  "gross": {
-  "cum_return": 0.0541570442344923,
-  "ann_vol": 0.11617508097281072,
-  "sharpe": 1.3880852168056836,
-  "sortino": 2.0846942333632343,
-  "max_drawdown": -0.05382219437134017
+  "cum_return": 0.05416794774646405,
+  "ann_vol": 0.11619110364326618,
+  "sharpe": 1.3881706382997263,
+  "sortino": 2.0848333217074657,
+  "max_drawdown": -0.053828859148056796
  },
  "trading": {
-  "avg_daily_turnover": 0.09497029628601333,
-  "total_cost_usd": 836.1366921043457,
-  "cost_drag": 0.008541016642073955,
+  "avg_daily_turnover": 0.0949480613015808,
+  "total_cost_usd": 835.9368331045341,
+  "cost_drag": 0.008562474548088067,
   "n_trades": 270,
   "pct_days_traded": 0.9534883720930233,
-  "avg_cash_weight": 0.10875670345243049
+  "avg_cash_weight": 0.10886170643111678
  },
  "decision": {
   "n_signals": 1720,
@@ -31,13 +31,13 @@
   "hit_rate_xs": 0.5156976744186047
  },
  "vs_ew_bh_test": {
-  "mean_daily_diff_bps": 0.3552163188766969,
-  "ann_diff": 0.008951451235692763,
+  "mean_daily_diff_bps": 0.3539762770102584,
+  "ann_diff": 0.008920202180658513,
   "ci95_ann_diff": [
-   -0.11220291799274933,
-   0.12564729615120568
+   -0.11222525174107,
+   0.1256113489209004
   ],
-  "p_two_sided": 0.8564
+  "p_two_sided": 0.8572
  },
  "n_days": 86,
  "run": {
@@ -45,11 +45,11 @@
   "agent": "b0_random",
   "model": null,
   "seed": 1,
-  "temperature": 0.7,
+  "temperature": 0.0,
   "agent_args": {},
   "tag": "",
   "days": 86,
-  "wall_s": 0.1,
+  "wall_s": 0.2,
   "parse_failures": 0
  }
 }

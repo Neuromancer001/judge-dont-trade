@@ -58,6 +58,27 @@
    "api_key_env": "DEEPSEEK_API_KEY",
    "max_tokens": 8000,
    "price_in": null,
+   "price_in_cache_hit": null,
+   "price_out": null
+  },
+  "deepseek-v4-pro": {
+   "base_url": "https://api.deepseek.com/v1",
+   "model": "deepseek-v4-pro",
+   "api_key_env": "DEEPSEEK_API_KEY",
+   "max_tokens": 32000,
+   "timeout_sec": 600,
+   "price_in": null,
+   "price_in_cache_hit": null,
+   "price_out": null
+  },
+  "deepseek-reasoner": {
+   "base_url": "https://api.deepseek.com/v1",
+   "model": "deepseek-reasoner",
+   "api_key_env": "DEEPSEEK_API_KEY",
+   "max_tokens": 32000,
+   "timeout_sec": 600,
+   "price_in": null,
+   "price_in_cache_hit": null,
    "price_out": null
   }
  }

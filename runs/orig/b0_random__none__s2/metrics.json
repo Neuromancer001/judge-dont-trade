@@ -1,27 +1,27 @@
 {
  "net": {
-  "cum_return": 0.04435425983865526,
-  "ann_vol": 0.21544617184321022,
-  "sharpe": 0.7175727287369,
-  "sortino": 1.0802706059322897,
-  "max_drawdown": -0.11739658297124755,
-  "excess_cum_vs_ew_bh": 0.035039181550227116,
-  "info_ratio": 1.699403973807983
+  "cum_return": 0.044353859405066975,
+  "ann_vol": 0.21543123132608877,
+  "sharpe": 0.7176022009414279,
+  "sortino": 1.080332229810315,
+  "max_drawdown": -0.11739026838860112,
+  "excess_cum_vs_ew_bh": 0.03503878111663883,
+  "info_ratio": 1.699237680847246
  },
  "gross": {
-  "cum_return": 0.05331243507059957,
-  "ann_vol": 0.2154397964233709,
-  "sharpe": 0.8380213675587875,
-  "sortino": 1.2671544345659804,
-  "max_drawdown": -0.11693690464170292
+  "cum_return": 0.053329671609261275,
+  "ann_vol": 0.21546990674777386,
+  "sharpe": 0.8381644075977779,
+  "sortino": 1.2673969255818605,
+  "max_drawdown": -0.1169517080359006
  },
  "trading": {
-  "avg_daily_turnover": 0.10364904180019575,
-  "total_cost_usd": 850.5017224719714,
-  "cost_drag": 0.008958175231944478,
-  "n_trades": 253,
-  "pct_days_traded": 0.9759036144578314,
-  "avg_cash_weight": 0.15629790811079758
+  "avg_daily_turnover": 0.10361578007675441,
+  "total_cost_usd": 850.2259588172072,
+  "cost_drag": 0.008975812204194371,
+  "n_trades": 252,
+  "pct_days_traded": 0.963855421686747,
+  "avg_cash_weight": 0.156396738760571
  },
  "decision": {
   "n_signals": 1660,
@@ -31,13 +31,13 @@
   "hit_rate_xs": 0.4879518072289157
  },
  "vs_ew_bh_test": {
-  "mean_daily_diff_bps": 3.902235618781773,
-  "ann_diff": 0.09833633759330068,
+  "mean_daily_diff_bps": 3.902062139641764,
+  "ann_diff": 0.09833196591897245,
   "ci95_ann_diff": [
-   -0.07048182195377323,
-   0.289153453406211
+   -0.07050882865097914,
+   0.2891142492912512
   ],
-  "p_two_sided": 0.2804
+  "p_two_sided": 0.28
  },
  "n_days": 83,
  "run": {
@@ -45,7 +45,9 @@
   "agent": "b0_random",
   "model": null,
   "seed": 2,
-  "temperature": 0.7,
+  "temperature": 0.0,
+  "agent_args": {},
+  "tag": "",
   "days": 83,
   "wall_s": 0.1,
   "parse_failures": 0
