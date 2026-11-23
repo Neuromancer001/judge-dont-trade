@@ -1,0 +1,112 @@
+{
+ "net": {
+  "cum_return": -0.022646360509653518,
+  "ann_vol": 0.12232424869316005,
+  "sharpe": -0.4881175136798145,
+  "sortino": -0.6616447089804869,
+  "max_drawdown": -0.07754115640584136,
+  "excess_cum_vs_ew_bh": -0.06477349476907601,
+  "info_ratio": -2.7823914613597647
+ },
+ "gross": {
+  "cum_return": 0.016097128053981002,
+  "ann_vol": 0.12212025238959752,
+  "sharpe": 0.4436089761451208,
+  "sortino": 0.6287612812789094,
+  "max_drawdown": -0.0695163490275178
+ },
+ "trading": {
+  "avg_daily_turnover": 0.4505433705671891,
+  "total_cost_usd": 3914.889071196367,
+  "cost_drag": 0.03874348856363475,
+  "n_trades": 616,
+  "pct_days_traded": 1.0,
+  "avg_cash_weight": 0.0737136105117102
+ },
+ "decision": {
+  "n_signals": 1715,
+  "ic_mean": 0.015346288461924658,
+  "ic_tstat": 0.577366276634192,
+  "ic_days": 86,
+  "hit_rate_xs": 0.5012315270935961,
+  "ic1_mean": 0.015346288461924658,
+  "ic1_t": 0.577366276634192,
+  "icmn1_mean": 0.029725476481902432,
+  "icmn1_t": 1.331136399396066,
+  "ic5_mean": 0.05947291555914204,
+  "ic5_t": 1.1227651187644598,
+  "icmn5_mean": 0.02404266480153874,
+  "icmn5_t": 0.46226631949176505
+ },
+ "vs_ew_bh_test": {
+  "mean_daily_diff_bps": -7.467609455729844,
+  "ann_diff": -0.18818375828439204,
+  "ci95_ann_diff": [
+   -0.4504701816487575,
+   0.06533080642868094
+  ],
+  "p_two_sided": 0.1532
+ },
+ "n_days": 86,
+ "run": {
+  "window": "fresh",
+  "agent": "l3_multi",
+  "model": "qwen3.5-flash",
+  "seed": 0,
+  "temperature": 0.0,
+  "agent_args": {},
+  "tag": "",
+  "days": 86,
+  "wall_s": 1514.2,
+  "parse_failures": 0
+ },
+ "usage": {
+  "calls": 602,
+  "cached_calls": 148,
+  "prompt_tokens": 2663479,
+  "completion_tokens": 552037,
+  "latency_s": 7026.93,
+  "by_role": {
+   "analyst_fundamentals": {
+    "calls": 86,
+    "prompt_tokens": 175685,
+    "completion_tokens": 123813
+   },
+   "analyst_news": {
+    "calls": 86,
+    "prompt_tokens": 537952,
+    "completion_tokens": 123780
+   },
+   "analyst_technical": {
+    "calls": 86,
+    "prompt_tokens": 335738,
+    "completion_tokens": 123768
+   },
+   "bull": {
+    "calls": 86,
+    "prompt_tokens": 314653,
+    "completion_tokens": 28634
+   },
+   "bear": {
+    "calls": 86,
+    "prompt_tokens": 343459,
+    "completion_tokens": 30108
+   },
+   "pm": {
+    "calls": 86,
+    "prompt_tokens": 437322,
+    "completion_tokens": 96880
+   },
+   "risk": {
+    "calls": 86,
+    "prompt_tokens": 518670,
+    "completion_tokens": 25054
+   }
+  },
+  "billed_prompt_tokens": 2016472,
+  "billed_cache_hit_tokens": 0,
+  "billed_completion_tokens": 415807,
+  "usd": null,
+  "usd_billed": null
+ }
+}
