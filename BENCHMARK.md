@@ -48,7 +48,19 @@
 
 > **随机 agent 在 3 个 seed 上全部跑赢 buy-and-hold。** 这说明在 4 个月的窗口里，单次运行的累计收益差异主要是噪声，必须做多 seed 和显著性检验。这一条可以作为论文的 motivating finding。
 
-## 5. 使用
+## 5. 框架阶梯（所有 LLM 框架都用同一个 `PITView`、同一组输入字段、同样的撮合和成本）
+
+| 级别 | 实现 | 每天 LLM 调用 | 说明 |
+|---|---|---|---|
+| B0 | `b0_cash / b0_ew_bh / b0_momentum / b0_random` | 0 | 非 LLM 基线 |
+| L1 | `l1_single` | 1 | 一次调用看到全部信息，直接输出目标权重 |
+| L2 | `l2_react` | ≈3（≤8 步）| 起始只给组合和一行价格摘要；通过工具 `get_price_details / get_fundamentals / get_news` 自己决定看什么，最后调用 `submit_decisions` |
+| L3 | `l3_multi` | 7 | TradingAgents 式：基本面、新闻、技术三个分析师（各自只看一类数据）→ 多空辩论 → PM → 风控审核 |
+| L4 | `l4_ours` | 1（每 5 天另加 1 次反思）| **LLM 只出判断，仓位交给规则**：5 日跑赢概率加置信度 → EMA 平滑 → 围绕等权倾斜，倾斜强度由技能门控决定（已兑现预测的 IC，带先验收缩）→ 固定 95% 仓位 → 不交易带 → 反思记忆 |
+
+L4 的每个组件都可以通过 `--agent-args` 关掉做消融：`{"gate": false}`、`{"ema": false}`、`{"band": 0}`、`{"memory": false}`。
+
+## 6. 使用
 
 ```bash
 .venv/bin/python -m sbplus.build --window orig                 # 构建快照（价格、SEC 财报、新闻）

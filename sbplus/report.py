@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -26,10 +27,11 @@ def main():
     for mf in sorted(root.glob("*/metrics.json")):
         m = json.loads(mf.read_text())
         r = m["run"]
-        if "__d" in mf.parent.name:  # skip truncated pilot runs
+        if re.search(r"__d\d+$", mf.parent.name):  # skip truncated pilot runs
             continue
         u = m.get("usage", {})
-        rows.append({"agent": r["agent"], "model": r["model"] or "-", "seed": r["seed"],
+        name = r["agent"] + (f"[{r['tag']}]" if r.get("tag") else "")
+        rows.append({"agent": name, "model": r["model"] or "-", "seed": r["seed"],
                      "cum_ret": m["net"]["cum_return"], "excess_vs_ew": m["net"]["excess_cum_vs_ew_bh"],
                      "sharpe": m["net"]["sharpe"], "sortino": m["net"]["sortino"], "max_dd": m["net"]["max_drawdown"],
                      "gross_cum_ret": m["gross"]["cum_return"], "turnover": m["trading"]["avg_daily_turnover"],
@@ -38,7 +40,7 @@ def main():
                      "tokens_M": (u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)) / 1e6,
                      "usd": u.get("usd")})
         nav = pd.read_parquet(mf.parent / "nav.parquet")
-        rets[(r["agent"], r["model"] or "-", r["seed"])] = daily_returns(nav, cfg["execution"]["initial_cash"])
+        rets[(name, r["model"] or "-", r["seed"])] = daily_returns(nav, cfg["execution"]["initial_cash"])
     if not rows:
         raise SystemExit(f"no full runs under {root}")
     df = pd.DataFrame(rows)
