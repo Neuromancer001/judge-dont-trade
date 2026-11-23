@@ -11,7 +11,7 @@ from .baselines import CashAgent, EqualWeightBH, MomentumAgent, RandomAgent
 from .l1_single import SingleCallAgent
 from .l2_react import ReActAgent
 from .l3_multi import MultiAgent
-from .l4_ours import CalibratedPMAgent
+from .l4_ours import CalibratedPMAgent, FactorTiltAgent
 from .l4_event import EventDrivenAgent
 
 REGISTRY = {
@@ -19,6 +19,7 @@ REGISTRY = {
     "b0_ew_bh": EqualWeightBH,
     "b0_momentum": MomentumAgent,
     "b0_random": RandomAgent,
+    "b0_factor_tilt": FactorTiltAgent,
     "l1_single": SingleCallAgent,
     "l2_react": ReActAgent,
     "l3_multi": MultiAgent,

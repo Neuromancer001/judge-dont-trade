@@ -30,7 +30,8 @@ from scipy.stats import spearmanr
 
 from ..llm import parse_json
 from .baselines import Agent
-from .common import FUND_KEYS_ANON, INFO_SETS, SHARED_SYSTEM, market_prefix
+from .common import FUND_KEYS_ANON, INFO_SETS, SHARED_SYSTEM, market_prefix, render_symbol
+from .l4_event import FOCUS_ROLE
 
 ANALYST_ROLE = """## Your role
 You are an equity analyst. You do NOT place trades. For each stock estimate the probability that it OUTPERFORMS the equal-weighted average of these 20 stocks \
@@ -52,7 +53,8 @@ class CalibratedPMAgent(Agent):
 
     def __init__(self, universe, seed=0, llm=None, max_weight=0.2, cost_bps=10, horizon=5, exposure=0.95,
                  tilt=1.0, ema=True, ema_alpha=0.4, gate=True, gate_prior_ic=0.03, gate_prior_n=10, gate_full_ic=0.05,
-                 band=0.01, memory=True, reflect_every=5, info="all", score_norm="raw", neutralize=False, anonymize=False, fund_keys="full", **kw):
+                 band=0.01, memory=True, reflect_every=5, info="all", score_norm="raw", neutralize=False, anonymize=False, fund_keys="full", refresh="daily", refresh_max=5,
+                 overlay=False, overlay_days=5, overlay_w=0.5, **kw):
         super().__init__(universe, seed)
         self.llm, self.max_w, self.cost = llm, max_weight, cost_bps
         self.h, self.exposure, self.tilt = int(horizon), float(exposure), float(tilt)
@@ -72,6 +74,10 @@ class CalibratedPMAgent(Agent):
                 raise ValueError("anonymize is only meaningful without news (headlines name the company)")
             self.use_memory = False  # reflection prompts would reveal tickers
         self.fkeys = FUND_KEYS_ANON if (self.anon or fund_keys == "ratios") else None
+        self.refresh, self.refresh_max = refresh, int(refresh_max)
+        self._last_raw, self._last_filings, self._since_refresh, self.n_refresh = None, None, 0, 0
+        self.overlay, self.overlay_days, self.overlay_w = bool(overlay), int(overlay_days), float(overlay_w)
+        self._ov, self._ov_done = {}, set()
         self.S = {s: 0.0 for s in universe}
         self.preds: list[dict] = []  # {date, symbol, score, p, evidence}
         self.days_seen: list[str] = []
@@ -158,14 +164,8 @@ class CalibratedPMAgent(Agent):
             x = (rk - rk.mean()) / ((len(rk) - 1) / 2)
         return x.clip(-1, 1).to_dict()
 
-    # ---------------------------------------------------------------- main
-    def act(self, view, portfolio):
-        d = view.asof
-        mat = self._matured(view)
-        if self.use_memory and len(self.days_seen) and len(self.days_seen) % self.reflect_every == 0 and len(mat):
-            self._reflect(view, mat)
-        g, ic_obs, n_ic = self._gate(mat)
-
+    # ---------------------------------------------------------------- scoring (LLM analyst)
+    def _score(self, view, d) -> dict:
         lessons = f"\n\nLessons from reviewing your past predictions:\n{self.lessons}" if (self.use_memory and self.lessons) else ""
         user = (f"{market_prefix(view, self.universe, fields=self.fields, labels=self.alias if self.anon else None, fkeys=self.fkeys)}\n{ANALYST_ROLE.format(h=self.h)}{lessons}\n\n"
                 f"## Output\n{ANALYST_SCHEMA}")
@@ -197,9 +197,73 @@ class CalibratedPMAgent(Agent):
                 p, c = 0.5, 0.0
             raw[s] = (2 * p - 1) * c
             self.preds.append({"date": d, "symbol": s, "score": raw[s], "p": p, "evidence": str(a.get("evidence", ""))[:150]})
+        return raw
+
+    def _get_scores(self, view, d) -> dict:
+        """refresh='daily': call the analyst every day. refresh='on_filing': only when some stock has a
+        new filing since the last call, or every `refresh_max` days (the fundamentals-only view is
+        nearly static, so re-asking daily mostly re-buys the same answer)."""
+        if self.refresh == "daily" or self._last_raw is None:
+            new = True
+        else:
+            filings = {s: view.fundamentals(s).get("last_filing_date") for s in self.universe}
+            new = filings != self._last_filings or self._since_refresh >= self.refresh_max
+        if new:
+            self._last_raw = self._score(view, d)
+            self._last_filings = {s: view.fundamentals(s).get("last_filing_date") for s in self.universe}
+            self._since_refresh = 0
+            self.n_refresh += 1
+        self._since_refresh += 1
+        return dict(self._last_raw)
+
+    # ---------------------------------------------------------------- earnings-window overlay
+    def _apply_overlay(self, view, d, z: dict) -> dict:
+        """For stocks inside a post-filing window, one focused LLM call reads the full news and adds a
+        bounded adjustment that is held for `horizon` days (only once per filing)."""
+        for s in list(self._ov):
+            self._ov[s]["left"] -= 1
+            if self._ov[s]["left"] <= 0:
+                del self._ov[s]
+        cand = []
+        for s in self.universe:
+            f = view.fundamentals(s)
+            key = (s, f.get("last_filing_date"))
+            if f.get("days_since_filing") is not None and f["days_since_filing"] <= self.overlay_days and key not in self._ov_done:
+                cand.append(s)
+                self._ov_done.add(key)
+        if cand:
+            blocks = "\n\n".join(render_symbol(view, s, news_k=10) for s in cand)
+            user = (f"# Trading day {d}\n## Stocks that just reported (data as of the previous close)\n\n{blocks}\n\n---\n"
+                    f"{FOCUS_ROLE.format(h=self.h)}")
+            out = self.llm.chat([{"role": "system", "content": SHARED_SYSTEM}, {"role": "user", "content": user}],
+                                role="overlay", meta={"date": d, "n": len(cand)})
+            for a in parse_json(out["content"]).get("analysis", []) or []:
+                s = str(a.get("symbol", "")).upper()
+                if s not in cand:
+                    continue
+                try:
+                    p = float(np.clip(float(a.get("p_outperform", 0.5)), 0, 1))
+                    c = float(np.clip(float(a.get("confidence", 0.5)), 0, 1))
+                except (TypeError, ValueError):
+                    continue
+                self._ov[s] = {"a": float(np.clip((2 * p - 1) * 2 * c, -1, 1)), "left": self.h}
+        return {s: float(np.clip(z.get(s, 0.0) + self.overlay_w * self._ov.get(s, {}).get("a", 0.0), -1, 1))
+                for s in self.universe}
+
+    # ---------------------------------------------------------------- main
+    def act(self, view, portfolio):
+        d = view.asof
+        mat = self._matured(view)
+        if self.use_memory and len(self.days_seen) and len(self.days_seen) % self.reflect_every == 0 and len(mat):
+            self._reflect(view, mat)
+        g, ic_obs, n_ic = self._gate(mat)
+
+        raw = self._get_scores(view, d)
         self.days_seen.append(d)
 
         z = self._transform(view, raw)
+        if self.overlay:
+            z = self._apply_overlay(view, d, z)
         for s in self.universe:
             x = z.get(s, 0.0)
             self.S[s] = self.alpha * x + (1 - self.alpha) * self.S[s] if self.use_ema else x
@@ -215,5 +279,33 @@ class CalibratedPMAgent(Agent):
         actions = {s: ("BUY" if w > cur.get(s, 0.0) else "SELL") if s in trade else "HOLD" for s, w in tgt.items()}
         return {"weights": trade, "actions": actions, "signals": raw,
                 "meta": {"gate": round(g, 3), "observed_ic": ic_obs, "n_ic_days": n_ic,
-                         "lessons": self.lessons, "n_trades": len(trade),
+                         "lessons": self.lessons, "n_trades": len(trade), "n_refresh": self.n_refresh,
+                         "overlay": {k: round(v["a"], 3) for k, v in self._ov.items()},
                          "evidence": {p["symbol"]: p["evidence"] for p in self.preds if p["date"] == d}}}
+
+
+class FactorTiltAgent(CalibratedPMAgent):
+    """Non-LLM control for L4: identical sizing rules (rank-normalised tilt around equal weight, EMA,
+    no-trade band, fixed exposure), but scores come from simple point-in-time fundamental factors.
+    factors: 'value' (-P/E) or 'multi' (equal-rank blend of revenue growth, net margin, -P/E)."""
+    name = "b0_factor_tilt"
+
+    def __init__(self, universe, seed=0, factors="value", **kw):
+        kw = {**kw, "llm": None, "gate": False, "memory": False, "score_norm": "rank"}
+        super().__init__(universe, seed, **kw)
+        self.factors = factors
+
+    def _score(self, view, d) -> dict:
+        f = {s: view.fundamentals(s) for s in self.universe}
+
+        def rank(key, sign=1.0):
+            vals = {s: f[s].get(key) for s in self.universe if f[s].get(key) is not None}
+            r = pd.Series(vals).mul(sign).rank()
+            return ((r - r.mean()) / max((len(r) - 1) / 2, 1)).to_dict()
+
+        if self.factors == "value":
+            # negative earnings -> no P/E -> treated as most expensive
+            sc = rank("pe_ttm", -1.0)
+            return {s: sc.get(s, -1.0) for s in self.universe}
+        parts = [rank("revenue_yoy"), rank("net_margin"), rank("pe_ttm", -1.0)]
+        return {s: float(np.mean([p.get(s, -1.0 if i == 2 else 0.0) for i, p in enumerate(parts)])) for s in self.universe}
