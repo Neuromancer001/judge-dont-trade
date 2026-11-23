@@ -19,7 +19,8 @@ from ..llm import parse_json
 from .baselines import Agent
 from .common import SHARED_SYSTEM, render_portfolio, schema, to_decision
 
-ANALYST_SCHEMA = """Return ONE JSON object: {"reports": [{"symbol": "AAPL", "stance": "bullish|neutral|bearish", \
+ANALYST_SCHEMA = """score = relative view over the next 5 trading days vs the equal-weighted average of the 20 stocks \
+(+1 strongly outperform, -1 strongly underperform). Return ONE JSON object: {"reports": [{"symbol": "AAPL", "stance": "bullish|neutral|bearish", \
 "score": -1.0..1.0, "key_points": "<= 2 short sentences"}]} covering every symbol."""
 
 ANALYST_ROLES = {
@@ -42,6 +43,7 @@ RISK = ("You are the risk manager. Review the portfolio manager's proposed decis
 RISK_SCHEMA = """Respond with ONE JSON object and nothing else:
 {"assessment": "<1-2 sentences>", "changes": [{"symbol": "AAPL", "action": "BUY|SELL|HOLD", "target_weight": 0.0-MAXW, \
 "score": -1.0..1.0, "reason": "<short>"}]}
+score = relative 5-trading-day view vs the equal-weighted average of the 20 stocks (-1..1).
 List ONLY the symbols whose decision you change; an empty list approves the proposal as is."""
 
 

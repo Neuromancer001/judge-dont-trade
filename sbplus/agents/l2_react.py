@@ -47,7 +47,7 @@ TOOLS = [
                 "symbol": {"type": "string"},
                 "action": {"type": "string", "enum": ["BUY", "SELL", "HOLD"]},
                 "target_weight": {"type": "number", "description": "fraction of portfolio after trading; ignored for HOLD"},
-                "score": {"type": "number", "description": "next-day directional view, -1..1"},
+                "score": {"type": "number", "description": "relative view over the next 5 trading days vs the equal-weighted average of the 20 stocks: +1 strongly outperform, -1 strongly underperform"},
                 "reason": {"type": "string"}},
                 "required": ["symbol", "action", "score"]}}},
             "required": ["decisions"]}}},

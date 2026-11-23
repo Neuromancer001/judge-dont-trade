@@ -35,7 +35,9 @@ def main():
                      "cum_ret": m["net"]["cum_return"], "excess_vs_ew": m["net"]["excess_cum_vs_ew_bh"],
                      "sharpe": m["net"]["sharpe"], "sortino": m["net"]["sortino"], "max_dd": m["net"]["max_drawdown"],
                      "gross_cum_ret": m["gross"]["cum_return"], "turnover": m["trading"]["avg_daily_turnover"],
-                     "ic": m["decision"].get("ic_mean"), "hit_xs": m["decision"].get("hit_rate_xs"),
+                     "ic1": m["decision"].get("ic1_mean", m["decision"].get("ic_mean")),
+                     "ic1_mn": m["decision"].get("icmn1_mean"), "ic5": m["decision"].get("ic5_mean"),
+                     "ic5_mn": m["decision"].get("icmn5_mean"), "hit_xs": m["decision"].get("hit_rate_xs"),
                      "p_vs_ew": (m.get("vs_ew_bh_test") or {}).get("p_two_sided"),
                      "tokens_M": (u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)) / 1e6,
                      "usd": u.get("usd")})
@@ -49,7 +51,7 @@ def main():
     print("\n# Per run\n", df.round(4).to_string(index=False))
     agg = df.groupby(["agent", "model"]).agg(
         n_seeds=("seed", "count"),
-        **{f"{c}_mean": (c, "mean") for c in ["cum_ret", "excess_vs_ew", "sharpe", "max_dd", "turnover", "ic", "tokens_M"]},
+        **{f"{c}_mean": (c, "mean") for c in ["cum_ret", "excess_vs_ew", "sharpe", "max_dd", "turnover", "ic1", "ic1_mn", "ic5", "ic5_mn", "tokens_M"]},
         **{f"{c}_std": (c, "std") for c in ["cum_ret", "sharpe"]}).reset_index()
     print("\n# Mean over seeds\n", agg.round(4).to_string(index=False))
 

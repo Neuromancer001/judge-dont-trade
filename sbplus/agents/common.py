@@ -16,7 +16,7 @@ Rules:
 - target_weight is the desired fraction of total portfolio value after trading (long-only, 0 = no position).
 - HOLD means keep the current position unchanged (target_weight is then ignored).
 - The sum of all target weights must be <= 1.0; the remainder stays in cash.
-- score is your directional view for the NEXT trading day: +1 strongly up, -1 strongly down, 0 neutral.
+- score is your view of the stock's RELATIVE performance over the NEXT 5 TRADING DAYS versus the equal-weighted average of the 20 stocks: +1 = will strongly outperform, -1 = will strongly underperform, 0 = in line. It is a ranking view, independent of whether the overall market goes up or down.
 - Every trade costs COSTBPS bps of traded value."""
 
 
