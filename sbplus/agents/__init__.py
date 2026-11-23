@@ -13,6 +13,8 @@ from .l2_react import ReActAgent
 from .l3_multi import MultiAgent
 from .l4_ours import CalibratedPMAgent, FactorTiltAgent
 from .l4_event import EventDrivenAgent
+from .l5_strategist import StrategistAgent
+from .l6_ensemble import TrackRecordEnsemble
 
 REGISTRY = {
     "b0_cash": CashAgent,
@@ -25,6 +27,8 @@ REGISTRY = {
     "l3_multi": MultiAgent,
     "l4_ours": CalibratedPMAgent,
     "l4_event": EventDrivenAgent,
+    "l5_strategist": StrategistAgent,
+    "l6_ensemble": TrackRecordEnsemble,
 }
 
-LLM_AGENTS = {"l1_single", "l2_react", "l3_multi", "l4_ours", "l4_event"}
+LLM_AGENTS = {"l1_single", "l2_react", "l3_multi", "l4_ours", "l4_event", "l5_strategist", "l6_ensemble"}

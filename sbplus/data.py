@@ -304,3 +304,34 @@ def build_snapshot(cfg: dict, window: str, skip_news: bool = False) -> Path:
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
     return out
+
+
+def add_fundamentals_warmup(cfg: dict, window: str, n_days: int = 80) -> int:
+    """Append point-in-time fundamentals for the `n_days` trading days BEFORE the window start, using
+    the cached SEC facts and the snapshot's own prices/dividends (no re-download, decision-day rows
+    are untouched). Needed by agents that study feature performance on past data (walk-forward)."""
+    out = Path(cfg["paths"]["snapshots"]) / window
+    raw = Path(cfg["paths"]["snapshots"]) / "_raw"
+    syms = cfg["universe"]
+    w = cfg["windows"][window]
+    prices = pd.read_parquet(out / "prices.parquet")
+    divs = pd.read_parquet(out / "dividends.parquet")
+    fund = pd.read_parquet(out / "fundamentals.parquet")
+    cal = sorted(prices.loc[prices["symbol"] == cfg["benchmark_etf"], "date"].unique())
+    pre = [d for d in cal if d < w["start"]][-n_days:]
+    pre = [d for d in pre if d not in set(fund["date"])]
+    facts = fetch_sec_facts(syms, raw / "sec")  # cached
+    close = prices.pivot(index="date", columns="symbol", values="close")
+    rows = []
+    for d in pre:
+        prev = close.index[close.index < d][-1]
+        for s in syms:
+            rows.append({"date": d, "symbol": s,
+                         **fundamentals_asof(facts[s], divs[divs.symbol == s], float(close.at[prev, s]), d)})
+    if rows:
+        fund = pd.concat([pd.DataFrame(rows), fund], ignore_index=True).sort_values(["date", "symbol"])
+        fund.to_parquet(out / "fundamentals.parquet", index=False)
+        m = json.loads((out / "manifest.json").read_text())
+        m["fundamentals_warmup_days"] = len(pre) + m.get("fundamentals_warmup_days", 0)
+        (out / "manifest.json").write_text(json.dumps(m, indent=1))
+    return len(pre)

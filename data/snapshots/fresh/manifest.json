@@ -157,5 +157,6 @@
    "days_since_filing": 0.05
   },
   "news_items": 32783
- }
+ },
+ "fundamentals_warmup_days": 80
 }

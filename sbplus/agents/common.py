@@ -106,3 +106,18 @@ def to_decision(obj: dict, universe: list[str]) -> dict:
         why[s] = d.get("reason", "")
     return {"weights": w, "actions": a, "signals": sig,
             "meta": {"market_view": obj.get("market_view", ""), "reasons": why, "parsed_n": len(a)}}
+
+
+def tilt_portfolio(scores: dict, universe: list[str], cur: dict, exposure: float = 0.95, tilt: float = 1.0,
+                   max_w: float = 0.2, band: float = 0.01) -> tuple[dict, dict]:
+    """Shared rule-based sizing: equal weight at `exposure`, tilted by scores in [-1, 1]:
+    w_i = base * (1 + tilt * s_i), clipped at 0 and max_w, renormalised; trade only if |change| > band."""
+    base = exposure / len(universe)
+    tgt = {s: max(0.0, base * (1 + tilt * float(scores.get(s, 0.0)))) for s in universe}
+    for _ in range(5):
+        tot = sum(tgt.values())
+        tgt = {s: min(w * exposure / tot, max_w) for s, w in tgt.items()} if tot > 0 else tgt
+    first = not cur
+    trade = {s: w for s, w in tgt.items() if first or abs(w - cur.get(s, 0.0)) > band}
+    actions = {s: ("BUY" if w > cur.get(s, 0.0) else "SELL") if s in trade else "HOLD" for s, w in tgt.items()}
+    return trade, actions

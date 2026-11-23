@@ -24,6 +24,18 @@ class PITView:
         self.s, self.asof, self.cfg = snap, asof, obs_cfg
         self.max_ts_seen = ""  # audit: latest timestamp returned to the agent
 
+    def history_view(self, past: str) -> "PITView":
+        """View as of an EARLIER decision day (for walk-forward research inside the agent).
+        Everything it returns is also before `past`, hence before today."""
+        assert past < self.asof, f"history_view({past}) must be before {self.asof}"
+        return PITView(self.s, past, self.cfg)
+
+    def past_trading_days(self, n: int) -> list[str]:
+        """The last n trading days strictly before today (from the price calendar)."""
+        cal = self.s.calendar
+        i = cal.index(self.asof) if self.asof in cal else len([d for d in cal if d < self.asof])
+        return cal[max(0, i - n): i]
+
     def _audit(self, ts: str):
         assert ts < self.asof, f"LEAK: returned data at {ts} for decision day {self.asof}"
         self.max_ts_seen = max(self.max_ts_seen, ts)
@@ -86,6 +98,7 @@ class Snapshot:
         self.days: list[str] = self.manifest["trading_days"]
         self.universe: list[str] = self.manifest["universe"]
         p = pd.read_parquet(d / "prices.parquet").sort_values(["symbol", "date"])
+        self.calendar: list[str] = sorted(p["date"].unique())
         self.prices = p
         self.prices_by_sym = {s: g.reset_index(drop=True) for s, g in p.groupby("symbol")}
         self.open = p.pivot(index="date", columns="symbol", values="open")
