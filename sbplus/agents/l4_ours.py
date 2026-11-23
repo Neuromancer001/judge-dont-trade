@@ -30,7 +30,7 @@ from scipy.stats import spearmanr
 
 from ..llm import parse_json
 from .baselines import Agent
-from .common import SHARED_SYSTEM, market_prefix
+from .common import INFO_SETS, SHARED_SYSTEM, market_prefix
 
 ANALYST_ROLE = """## Your role
 You are an equity analyst. You do NOT place trades. For each stock estimate the probability that it OUTPERFORMS the equal-weighted average of these 20 stocks \
@@ -52,7 +52,7 @@ class CalibratedPMAgent(Agent):
 
     def __init__(self, universe, seed=0, llm=None, max_weight=0.2, cost_bps=10, horizon=5, exposure=0.95,
                  tilt=1.0, ema=True, ema_alpha=0.4, gate=True, gate_prior_ic=0.03, gate_prior_n=10, gate_full_ic=0.05,
-                 band=0.01, memory=True, reflect_every=5, **kw):
+                 band=0.01, memory=True, reflect_every=5, info="all", score_norm="raw", neutralize=False, **kw):
         super().__init__(universe, seed)
         self.llm, self.max_w, self.cost = llm, max_weight, cost_bps
         self.h, self.exposure, self.tilt = int(horizon), float(exposure), float(tilt)
@@ -60,6 +60,8 @@ class CalibratedPMAgent(Agent):
         self.use_gate, self.ic0, self.n0, self.ic_full = bool(gate), gate_prior_ic, gate_prior_n, gate_full_ic
         self.band = float(band)
         self.use_memory, self.reflect_every = bool(memory), int(reflect_every)
+        self.fields = INFO_SETS[info]
+        self.score_norm, self.neutralize = score_norm, bool(neutralize)
         self.S = {s: 0.0 for s in universe}
         self.preds: list[dict] = []  # {date, symbol, score, p, evidence}
         self.days_seen: list[str] = []
@@ -123,6 +125,29 @@ class CalibratedPMAgent(Agent):
         if ls:
             self.lessons = "\n".join(f"- {str(x)[:300]}" for x in ls[:5])
 
+    # ---------------------------------------------------------------- score transforms
+    def _transform(self, view, raw: dict) -> dict:
+        """raw LLM scores -> tilt scores in [-1, 1].
+        neutralize: remove the part of the cross-section explained by past 1d/5d returns.
+        rank: map cross-sectional ranks to [-1, 1] (independent of the LLM's self-reported scale)."""
+        syms = [s for s in self.universe if s in raw]
+        if len(syms) < 5:
+            return {}
+        x = pd.Series({s: raw[s] for s in syms})
+        if self.neutralize:
+            pf = {s: view.price_features(s) for s in syms}
+            r1 = pd.Series({s: pf[s]["ret_1d"] for s in syms}).rank()
+            r5 = pd.Series({s: pf[s]["ret_5d"] for s in syms}).rank()
+            X = np.column_stack([np.ones(len(syms)), r1.values, r5.values])
+            y = x.rank().values
+            x = pd.Series(y - X @ np.linalg.lstsq(X, y, rcond=None)[0], index=syms)
+        if self.score_norm == "rank" or self.neutralize:
+            if x.nunique() < 2:
+                return {s: 0.0 for s in syms}
+            rk = x.rank()
+            x = (rk - rk.mean()) / ((len(rk) - 1) / 2)
+        return x.clip(-1, 1).to_dict()
+
     # ---------------------------------------------------------------- main
     def act(self, view, portfolio):
         d = view.asof
@@ -132,7 +157,7 @@ class CalibratedPMAgent(Agent):
         g, ic_obs, n_ic = self._gate(mat)
 
         lessons = f"\n\nLessons from reviewing your past predictions:\n{self.lessons}" if (self.use_memory and self.lessons) else ""
-        user = (f"{market_prefix(view, self.universe)}\n{ANALYST_ROLE.format(h=self.h)}{lessons}\n\n"
+        user = (f"{market_prefix(view, self.universe, fields=self.fields)}\n{ANALYST_ROLE.format(h=self.h)}{lessons}\n\n"
                 f"## Output\n{ANALYST_SCHEMA}")
         msgs = [{"role": "system", "content": SHARED_SYSTEM}, {"role": "user", "content": user}]
         obj = {}
@@ -160,8 +185,9 @@ class CalibratedPMAgent(Agent):
             self.preds.append({"date": d, "symbol": s, "score": raw[s], "p": p, "evidence": str(a.get("evidence", ""))[:150]})
         self.days_seen.append(d)
 
+        z = self._transform(view, raw)
         for s in self.universe:
-            x = raw.get(s, 0.0)
+            x = z.get(s, 0.0)
             self.S[s] = self.alpha * x + (1 - self.alpha) * self.S[s] if self.use_ema else x
 
         base = self.exposure / len(self.universe)

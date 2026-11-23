@@ -99,6 +99,51 @@ def decision_metrics(decisions: pd.DataFrame, snap) -> dict:
         "ic_days": int(len(ics)),
         "hit_rate_xs": float((np.sign(nz["signal"]) == np.sign(nz["fwd_xs"])).mean()) if len(nz) else np.nan,
     }
+    out.update(ic_panel(decisions, snap))
+    return out
+
+
+def _tstat(x: np.ndarray) -> float:
+    x = x[np.isfinite(x)]
+    return float(x.mean() / (x.std(ddof=1) / np.sqrt(len(x)))) if len(x) > 2 else np.nan
+
+
+def ic_panel(decisions: pd.DataFrame, snap, horizons=(1, 5)) -> dict:
+    """Daily cross-sectional Spearman IC for several horizons, raw and momentum-neutral.
+
+    target(h): open(t) -> open(t+h) return.  Momentum-neutral IC: the signal's ranks are first
+    regressed on the ranks of the past 1-day and 5-day returns (known before t); the residual's IC
+    measures information beyond recent price moves."""
+    o, c = snap.tr_open, snap.tr_close
+    dates = list(o.index)
+    pos = {d: i for i, d in enumerate(dates)}
+    df = decisions.dropna(subset=["signal"])
+    res = {f"{k}{h}": [] for h in horizons for k in ("ic", "icmn")}
+    for d, g in df.groupby("date"):
+        i = pos[d]
+        s = g.set_index("symbol")["signal"].astype(float)
+        if s.nunique() < 3 or len(s) < 10 or i < 6:
+            continue
+        u = s.index
+        r1 = (c.iloc[i - 1][u] / c.iloc[i - 2][u] - 1).rank()
+        r5 = (c.iloc[i - 1][u] / c.iloc[i - 6][u] - 1).rank()
+        X = np.column_stack([np.ones(len(u)), r1.values, r5.values])
+        y = s.rank().values
+        resid = y - X @ np.linalg.lstsq(X, y, rcond=None)[0]
+        for h in horizons:
+            if i + h >= len(dates):
+                continue
+            fwd = o.iloc[i + h][u] / o.iloc[i][u] - 1
+            res[f"ic{h}"].append(spearmanr(s.values, fwd.values).statistic)
+            res[f"icmn{h}"].append(spearmanr(resid, fwd.values).statistic if np.std(resid) > 1e-9 else np.nan)
+    out = {}
+    for k, v in res.items():
+        v = np.array(v, dtype=float)
+        # overlapping h-day targets are autocorrelated: use effective sample size n/h for the t-stat
+        h = int(k.lstrip("icmn"))
+        v = v[np.isfinite(v)]
+        out[f"{k}_mean"] = float(v.mean()) if len(v) else np.nan
+        out[f"{k}_t"] = float(v.mean() / (v.std(ddof=1) / np.sqrt(len(v) / h))) if len(v) > 2 * h else np.nan
     return out
 
 

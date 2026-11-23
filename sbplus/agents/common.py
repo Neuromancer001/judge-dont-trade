@@ -45,15 +45,25 @@ def render_portfolio(pf: dict) -> str:
             f"return since start: {pf['ret_since_start']:+.2%}\nCurrent weights: {json.dumps(pos)}")
 
 
-def render_symbol(view, s: str, news_k: int | None = None, with_news: bool = True) -> str:
-    pf = view.price_features(s)
-    f = view.fundamentals(s)
-    fkeys = ["pe_ttm", "eps_ttm", "revenue_yoy", "net_margin", "market_cap_busd", "dividend_yield", "days_since_filing"]
-    fund = {k: f.get(k) for k in fkeys if f.get(k) is not None}
-    lines = [f"### {s}",
-             f"price: {json.dumps(pf)}",
-             f"fundamentals: {json.dumps(fund)}"]
-    if with_news:
+INFO_SETS = {
+    "all": ("price", "fund", "news"),
+    "price": ("price",),
+    "fund": ("fund",),
+    "news": ("news",),
+    "news+fund": ("fund", "news"),
+}
+
+
+def render_symbol(view, s: str, news_k: int | None = None, with_news: bool = True,
+                  fields: tuple = ("price", "fund", "news")) -> str:
+    lines = [f"### {s}"]
+    if "price" in fields:
+        lines.append(f"price: {json.dumps(view.price_features(s))}")
+    if "fund" in fields:
+        f = view.fundamentals(s)
+        fkeys = ["pe_ttm", "eps_ttm", "revenue_yoy", "net_margin", "market_cap_busd", "dividend_yield", "days_since_filing"]
+        lines.append(f"fundamentals: {json.dumps({k: f.get(k) for k in fkeys if f.get(k) is not None})}")
+    if with_news and "news" in fields:
         news = view.news(s, top_k=news_k)
         if news:
             lines.append("news:")
