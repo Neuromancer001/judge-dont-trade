@@ -12,6 +12,7 @@ from .l1_single import SingleCallAgent
 from .l2_react import ReActAgent
 from .l3_multi import MultiAgent
 from .l4_ours import CalibratedPMAgent
+from .l4_event import EventDrivenAgent
 
 REGISTRY = {
     "b0_cash": CashAgent,
@@ -22,6 +23,7 @@ REGISTRY = {
     "l2_react": ReActAgent,
     "l3_multi": MultiAgent,
     "l4_ours": CalibratedPMAgent,
+    "l4_event": EventDrivenAgent,
 }
 
-LLM_AGENTS = {"l1_single", "l2_react", "l3_multi", "l4_ours"}
+LLM_AGENTS = {"l1_single", "l2_react", "l3_multi", "l4_ours", "l4_event"}
