@@ -1,0 +1,94 @@
+{
+ "net": {
+  "cum_return": 0.004672947832271124,
+  "ann_vol": 0.22253328535595554,
+  "sharpe": 0.17341205027813925,
+  "sortino": 0.24823293667990445,
+  "max_drawdown": -0.13296438246490205,
+  "excess_cum_vs_ew_bh": -0.004642130456157023,
+  "info_ratio": -0.38087486609525156
+ },
+ "gross": {
+  "cum_return": 0.027289625438670972,
+  "ann_vol": 0.22219197971709936,
+  "sharpe": 0.4775588725515096,
+  "sortino": 0.6929109846644671,
+  "max_drawdown": -0.12600998156208099
+ },
+ "trading": {
+  "avg_daily_turnover": 0.2684180727360763,
+  "total_cost_usd": 2118.2094990516016,
+  "cost_drag": 0.022616677606400334,
+  "n_trades": 885,
+  "pct_days_traded": 1.0,
+  "avg_cash_weight": 0.04759589042233666
+ },
+ "decision": {
+  "n_signals": 1660,
+  "ic_mean": 0.058400314100101484,
+  "ic_tstat": 1.6979840656034892,
+  "ic_days": 83,
+  "hit_rate_xs": 0.5273722627737226,
+  "ic1_mean": 0.058400314100101484,
+  "ic1_t": 1.6979840656034892,
+  "icmn1_mean": 0.034912582661472964,
+  "icmn1_t": 1.443400734982731,
+  "ic5_mean": 0.03457277943436509,
+  "ic5_t": 0.5232431079502563,
+  "icmn5_mean": 0.043445964308361264,
+  "icmn5_t": 0.8437091390598612
+ },
+ "vs_ew_bh_test": {
+  "mean_daily_diff_bps": -0.7012701017239787,
+  "ann_diff": -0.017672006563444264,
+  "ci95_ann_diff": [
+   -0.1263007051846484,
+   0.09045658784673427
+  ],
+  "p_two_sided": 0.7544
+ },
+ "n_days": 83,
+ "run": {
+  "window": "orig",
+  "agent": "l6_ensemble",
+  "model": "deepseek-chat",
+  "seed": 0,
+  "temperature": 0.0,
+  "agent_args": {
+   "coord": "equal"
+  },
+  "tag": "equal",
+  "days": 83,
+  "wall_s": 470.2,
+  "parse_failures": 0
+ },
+ "usage": {
+  "calls": 249,
+  "cached_calls": 30,
+  "prompt_tokens": 819111,
+  "completion_tokens": 123753,
+  "latency_s": 533.8399999999997,
+  "by_role": {
+   "spec_fund": {
+    "calls": 83,
+    "prompt_tokens": 161389,
+    "completion_tokens": 41251
+   },
+   "spec_news": {
+    "calls": 83,
+    "prompt_tokens": 392495,
+    "completion_tokens": 41251
+   },
+   "spec_price": {
+    "calls": 83,
+    "prompt_tokens": 265227,
+    "completion_tokens": 41251
+   }
+  },
+  "billed_prompt_tokens": 719977,
+  "billed_cache_hit_tokens": 663164,
+  "billed_completion_tokens": 108843,
+  "usd": null,
+  "usd_billed": null
+ }
+}

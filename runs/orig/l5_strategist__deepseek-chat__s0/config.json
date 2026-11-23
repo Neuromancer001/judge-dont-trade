@@ -1,0 +1,85 @@
+{
+ "universe": [
+  "GS",
+  "MSFT",
+  "HD",
+  "V",
+  "SHW",
+  "CAT",
+  "MCD",
+  "UNH",
+  "AXP",
+  "AMGN",
+  "TRV",
+  "CRM",
+  "JPM",
+  "IBM",
+  "HON",
+  "BA",
+  "AMZN",
+  "AAPL",
+  "PG",
+  "JNJ"
+ ],
+ "benchmark_etf": "SPY",
+ "windows": {
+  "orig": {
+   "start": "2025-03-03",
+   "end": "2025-06-30",
+   "news_source": "upstream_cache"
+  },
+  "fresh": {
+   "start": "2026-07-01",
+   "end": "2026-10-30",
+   "news_source": "finnhub"
+  }
+ },
+ "paths": {
+  "snapshots": "/Users/neuromoment/Project/Auto_Research/cmu Agent Project/data/snapshots",
+  "runs": "/Users/neuromoment/Project/Auto_Research/cmu Agent Project/runs",
+  "llm_cache": "/Users/neuromoment/Project/Auto_Research/cmu Agent Project/runs/llm_cache",
+  "upstream_news": "/Users/neuromoment/Project/Auto_Research/cmu Agent Project/stockbench/storage/cache/news_by_day"
+ },
+ "observation": {
+  "price_history_days": 20,
+  "news_lookback_days": 3,
+  "news_top_k": 5
+ },
+ "execution": {
+  "initial_cash": 100000,
+  "cost_bps": 10,
+  "max_weight": 0.2,
+  "long_only": true
+ },
+ "llm_profiles": {
+  "deepseek-chat": {
+   "base_url": "https://api.deepseek.com/v1",
+   "model": "deepseek-chat",
+   "api_key_env": "DEEPSEEK_API_KEY",
+   "max_tokens": 8000,
+   "price_in": null,
+   "price_in_cache_hit": null,
+   "price_out": null
+  },
+  "deepseek-v4-pro": {
+   "base_url": "https://api.deepseek.com/v1",
+   "model": "deepseek-v4-pro",
+   "api_key_env": "DEEPSEEK_API_KEY",
+   "max_tokens": 32000,
+   "timeout_sec": 600,
+   "price_in": null,
+   "price_in_cache_hit": null,
+   "price_out": null
+  },
+  "deepseek-reasoner": {
+   "base_url": "https://api.deepseek.com/v1",
+   "model": "deepseek-reasoner",
+   "api_key_env": "DEEPSEEK_API_KEY",
+   "max_tokens": 32000,
+   "timeout_sec": 600,
+   "price_in": null,
+   "price_in_cache_hit": null,
+   "price_out": null
+  }
+ }
+}

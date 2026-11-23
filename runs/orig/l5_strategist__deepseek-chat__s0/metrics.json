@@ -1,0 +1,82 @@
+{
+ "net": {
+  "cum_return": 0.016364655462966393,
+  "ann_vol": 0.20523419930313433,
+  "sharpe": 0.3411876361264766,
+  "sortino": 0.5019829427818704,
+  "max_drawdown": -0.11740016604333148,
+  "excess_cum_vs_ew_bh": 0.007049577174538246,
+  "info_ratio": 0.259212079768662
+ },
+ "gross": {
+  "cum_return": 0.022075285408422962,
+  "ann_vol": 0.2050749912817524,
+  "sharpe": 0.4242579419984173,
+  "sortino": 0.6268120796784491,
+  "max_drawdown": -0.11621230579832664
+ },
+ "trading": {
+  "avg_daily_turnover": 0.06765762460519614,
+  "total_cost_usd": 541.9364204402741,
+  "cost_drag": 0.005710629945458495,
+  "n_trades": 326,
+  "pct_days_traded": 0.963855421686747,
+  "avg_cash_weight": 0.05071841177386945
+ },
+ "decision": {
+  "n_signals": 1660,
+  "ic_mean": -0.010127728960956602,
+  "ic_tstat": -0.27795399248676395,
+  "ic_days": 83,
+  "hit_rate_xs": 0.49216867469879516,
+  "ic1_mean": -0.010127728960956602,
+  "ic1_t": -0.27795399248676395,
+  "icmn1_mean": -0.03246670894102727,
+  "icmn1_t": -1.2354810459000694,
+  "ic5_mean": -0.07459008968203641,
+  "ic5_t": -0.953559245944632,
+  "icmn5_mean": -0.053320047105716105,
+  "icmn5_t": -0.8125781527018952
+ },
+ "vs_ew_bh_test": {
+  "mean_daily_diff_bps": 0.5460877571585651,
+  "ann_diff": 0.01376141148039584,
+  "ci95_ann_diff": [
+   -0.1184048038839912,
+   0.15474087789711702
+  ],
+  "p_two_sided": 0.8444
+ },
+ "n_days": 83,
+ "run": {
+  "window": "orig",
+  "agent": "l5_strategist",
+  "model": "deepseek-chat",
+  "seed": 0,
+  "temperature": 0.0,
+  "agent_args": {},
+  "tag": "",
+  "days": 83,
+  "wall_s": 39.3,
+  "parse_failures": 0
+ },
+ "usage": {
+  "calls": 17,
+  "cached_calls": 2,
+  "prompt_tokens": 30503,
+  "completion_tokens": 5468,
+  "latency_s": 36.85,
+  "by_role": {
+   "strategist": {
+    "calls": 17,
+    "prompt_tokens": 30503,
+    "completion_tokens": 5468
+   }
+  },
+  "billed_prompt_tokens": 28101,
+  "billed_cache_hit_tokens": 0,
+  "billed_completion_tokens": 4892,
+  "usd": null,
+  "usd_billed": null
+ }
+}

@@ -11,6 +11,7 @@ its priors (value, momentum, reversal, quality) and its ability to reason over e
 and where every decision is inspectable.
 
 Ablations (--agent-args): {"evidence": false} (no backtest stats: priors only),
+{"show_history": false} (stateless review: no anchoring on its previous strategies),
 {"review_every": 1000} (write once, never revise), {"allow_exposure": false} (exposure fixed at 0.95).
 """
 from __future__ import annotations
@@ -52,11 +53,12 @@ class StrategistAgent(Agent):
     name = "l5_strategist"
 
     def __init__(self, universe, seed=0, llm=None, max_weight=0.2, cost_bps=10, horizon=5, review_every=5,
-                 lookback=60, evidence=True, allow_exposure=True, band=0.01, **kw):
+                 lookback=60, evidence=True, allow_exposure=True, band=0.01, show_history=True, **kw):
         super().__init__(universe, seed)
         self.llm, self.max_w, self.cost = llm, max_weight, cost_bps
         self.h, self.k, self.lookback = int(horizon), int(review_every), int(lookback)
         self.evidence, self.allow_exposure, self.band = bool(evidence), bool(allow_exposure), float(band)
+        self.show_history = bool(show_history)  # False = stateless review (no anchoring on past strategies)
         self.fc = FeatureCache(universe)
         self.strategy = {"feature_weights": {}, "tilt": 0.0, "exposure": 0.95, "rationale": "(initial: equal weight)"}
         self.history: list[dict] = []   # past strategies with dates
@@ -122,6 +124,8 @@ class StrategistAgent(Agent):
         hist = "\n".join(f"- {h['date']}: weights {json.dumps({k: v for k, v in h['feature_weights'].items() if abs(v) > 0})}, "
                          f"tilt {h['tilt']}, exposure {h['exposure']}. Rationale: {h['rationale']}"
                          for h in self.history[-3:]) or "(none: this is the first strategy)"
+        if not self.show_history:
+            hist = "(not shown: design the strategy from the evidence alone)"
         ev = self._evidence(view) if self.evidence else (
             "### Evidence\n(not provided in this configuration: rely on your knowledge)\n\nFeatures:\n"
             + "\n".join(f"- {f}: {FEATURE_DOCS[f]}" for f in FEATURES))
