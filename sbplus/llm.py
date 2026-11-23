@@ -56,7 +56,9 @@ class LLM:
                 "reasoning": getattr(msg, "reasoning_content", None) or "",  # thinking-mode trace, for analysis
                 "tool_calls": [{"id": tc.id, "name": tc.function.name, "arguments": tc.function.arguments}
                                for tc in (msg.tool_calls or [])],
-                "usage": {"prompt_tokens": resp.usage.prompt_tokens, "completion_tokens": resp.usage.completion_tokens},
+                "usage": {"prompt_tokens": resp.usage.prompt_tokens, "completion_tokens": resp.usage.completion_tokens,
+                          # DeepSeek server-side prefix cache (absent on other providers -> 0)
+                          "prompt_cache_hit_tokens": int(getattr(resp.usage, "prompt_cache_hit_tokens", 0) or 0)},
                 "model_returned": resp.model,
                 "latency_s": round(time.time() - t0, 2),
                 "finish_reason": resp.choices[0].finish_reason,
@@ -70,6 +72,11 @@ class LLM:
         u["prompt_tokens"] += out["usage"]["prompt_tokens"]
         u["completion_tokens"] += out["usage"]["completion_tokens"]
         u["latency_s"] += out.get("latency_s", 0.0)
+        # what was actually billed in THIS process (local-cache replays are free)
+        if not out["cached"]:
+            u["billed_prompt_tokens"] = u.get("billed_prompt_tokens", 0) + out["usage"]["prompt_tokens"]
+            u["billed_cache_hit_tokens"] = u.get("billed_cache_hit_tokens", 0) + out["usage"].get("prompt_cache_hit_tokens", 0)
+            u["billed_completion_tokens"] = u.get("billed_completion_tokens", 0) + out["usage"]["completion_tokens"]
         r = u["by_role"].setdefault(role, {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0})
         r["calls"] += 1
         r["prompt_tokens"] += out["usage"]["prompt_tokens"]
@@ -78,11 +85,18 @@ class LLM:
                          "usage": out["usage"], "finish_reason": out.get("finish_reason")})
         return out
 
-    def cost_usd(self) -> float | None:
+    def cost_usd(self, billed: bool = False) -> float | None:
+        """Cost of the framework's tokens. Cache hits priced at `price_in_cache_hit` if configured."""
         pi, po = self.p.get("price_in"), self.p.get("price_out")
         if pi is None or po is None:
             return None
-        return (self.usage["prompt_tokens"] * pi + self.usage["completion_tokens"] * po) / 1e6
+        ph = self.p.get("price_in_cache_hit", pi)
+        u = self.usage
+        if billed:
+            hit, tot, out = u.get("billed_cache_hit_tokens", 0), u.get("billed_prompt_tokens", 0), u.get("billed_completion_tokens", 0)
+        else:
+            hit, tot, out = 0, u["prompt_tokens"], u["completion_tokens"]
+        return ((tot - hit) * pi + hit * ph + out * po) / 1e6
 
 
 def parse_json(text: str) -> dict:

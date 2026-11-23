@@ -2,13 +2,14 @@
 inside our harness so it sees exactly the same data as every other framework.
 
 Per day (7 LLM calls; analysts are batched over the whole universe to keep cost comparable):
-  1. Fundamentals analyst   -> per-symbol view from fundamentals only
-  2. News analyst           -> per-symbol view from news only
-  3. Technical analyst      -> per-symbol view from price features only
-  4. Bull researcher        -> strongest long case from the three reports
-  5. Bear researcher        -> strongest risks / sell case, rebutting the bull
-  6. Portfolio manager      -> decisions JSON (same schema as L1)
-  7. Risk manager           -> approves or edits the PM's decisions (same schema)
+  1-3. Fundamentals / News / Technical analysts: each sees ONLY its data type, writes per-symbol reports
+  4.   Bull researcher   : strongest long case from the reports
+  5.   Bear researcher   : rebuts the bull, strongest risks / cuts
+  6.   Portfolio manager : decisions JSON (same schema as L1)
+  7.   Risk manager      : returns only the decisions it changes (empty list = approve)
+
+Prompt layout is prefix-cache friendly: the committee calls (4-7) share the prefix
+[shared system][reports][bull][bear]... and only append their role at the end.
 """
 from __future__ import annotations
 
@@ -16,12 +17,12 @@ import json
 
 from ..llm import parse_json
 from .baselines import Agent
-from .common import render_portfolio, schema, to_decision
+from .common import SHARED_SYSTEM, render_portfolio, schema, to_decision
 
 ANALYST_SCHEMA = """Return ONE JSON object: {"reports": [{"symbol": "AAPL", "stance": "bullish|neutral|bearish", \
 "score": -1.0..1.0, "key_points": "<= 2 short sentences"}]} covering every symbol."""
 
-ROLES = {
+ANALYST_ROLES = {
     "fundamentals": "You are a fundamentals analyst. Judge each stock ONLY from valuation and financial data "
                     "(P/E, EPS, revenue growth, margins, dividend yield, recency of filings).",
     "news": "You are a news and sentiment analyst. Judge each stock ONLY from its recent news: identify "
@@ -29,6 +30,19 @@ ROLES = {
     "technical": "You are a technical analyst. Judge each stock ONLY from price action: returns over several "
                  "horizons, volatility, distance from recent highs, volume.",
 }
+
+BULL = ("You are the bull researcher on the investment committee. Using the analyst reports, make the strongest "
+        "evidence-based case for the best long opportunities today. Be concise (<= 250 words), cite symbols and evidence.")
+BEAR = ("You are the bear researcher on the investment committee. Rebut the bull case and identify the biggest risks "
+        "and positions to cut. Be concise (<= 250 words), cite symbols and evidence.")
+PM = ("You are the portfolio manager. Weigh the analyst reports and the bull/bear debate and decide today's trades "
+      "to maximise risk-adjusted return over the whole evaluation period.")
+RISK = ("You are the risk manager. Review the portfolio manager's proposed decisions for excessive concentration, "
+        "turnover or risk given current conditions. Change only what you must.")
+RISK_SCHEMA = """Respond with ONE JSON object and nothing else:
+{"assessment": "<1-2 sentences>", "changes": [{"symbol": "AAPL", "action": "BUY|SELL|HOLD", "target_weight": 0.0-MAXW, \
+"score": -1.0..1.0, "reason": "<short>"}]}
+List ONLY the symbols whose decision you change; an empty list approves the proposal as is."""
 
 
 class MultiAgent(Agent):
@@ -40,8 +54,8 @@ class MultiAgent(Agent):
         self.history: list[str] = []
         self.failures = 0
 
-    def _call(self, role: str, system: str, user: str, day: str) -> str:
-        out = self.llm.chat([{"role": "system", "content": system}, {"role": "user", "content": user}],
+    def _call(self, role: str, user: str, day: str) -> str:
+        out = self.llm.chat([{"role": "system", "content": SHARED_SYSTEM}, {"role": "user", "content": user}],
                             role=role, meta={"date": day})
         return out["content"]
 
@@ -61,49 +75,39 @@ class MultiAgent(Agent):
         d = view.asof
         data = self._inputs(view)
         reports = {}
-        for role, desc in ROLES.items():
-            txt = self._call(f"analyst_{role}", desc + " You only know information dated before today.",
-                             f"Date: {d}. Data as of yesterday's close:\n\n{data[role]}\n\n{ANALYST_SCHEMA}", d)
+        for role, desc in ANALYST_ROLES.items():
+            txt = self._call(f"analyst_{role}",
+                             f"# Trading day {d}\n## {role.title()} data (as of the previous close)\n\n{data[role]}\n\n---\n"
+                             f"## Your role\n{desc}\n\n## Output\n{ANALYST_SCHEMA}", d)
             reports[role] = parse_json(txt).get("reports", [])
-        rep_txt = json.dumps(reports, ensure_ascii=False)
 
-        bull = self._call("bull", "You are the bull researcher on an investment committee. Using the analyst reports, "
-                                  "make the strongest evidence-based case for the best long opportunities today. Be concise "
-                                  "(<= 250 words), cite symbols and evidence.",
-                          f"Date: {d}.\nAnalyst reports:\n{rep_txt}", d)
-        bear = self._call("bear", "You are the bear researcher on an investment committee. Using the analyst reports, "
-                                  "rebut the bull case and identify the biggest risks and positions to cut. Be concise "
-                                  "(<= 250 words), cite symbols and evidence.",
-                          f"Date: {d}.\nAnalyst reports:\n{rep_txt}\n\nBull case:\n{bull}", d)
+        ctx = f"# Trading day {d}\n## Analyst reports\n{json.dumps(reports, ensure_ascii=False)}\n\n"
+        bull = self._call("bull", f"{ctx}---\n## Your role\n{BULL}", d)
+        ctx += f"## Bull researcher\n{bull}\n\n"
+        bear = self._call("bear", f"{ctx}---\n## Your role\n{BEAR}", d)
+        ctx += f"## Bear researcher\n{bear}\n\n"
 
         hist = "\n".join(self.history[-self.hist_n:]) or "(none yet)"
-        pm_user = (f"Today is {d} (decide before the open).\n\n{render_portfolio(portfolio)}\n\nYour recent decisions:\n{hist}\n\n"
-                   f"Analyst reports:\n{rep_txt}\n\nBull researcher:\n{bull}\n\nBear researcher:\n{bear}\n\n"
-                   f"{schema(self.max_w, self.cost)}")
-        pm_sys = ("You are the portfolio manager of a long-only fund trading 20 large-cap US stocks once per day. "
-                  "Weigh the analyst reports and the bull/bear debate and decide today's trades to maximise "
-                  "risk-adjusted return over the whole evaluation period.")
-        pm_txt = self._call("pm", pm_sys, pm_user, d)
+        pf_block = f"## Your portfolio\n{render_portfolio(portfolio)}\n\nRecent decisions:\n{hist}\n\n"
+        pm_user = f"{ctx}---\n## Your role\n{PM}\n\n{pf_block}## Output\n{schema(self.max_w, self.cost)}"
+        pm_txt = self._call("pm", pm_user, d)
         pm = parse_json(pm_txt)
         if len(pm.get("decisions", []) or []) < len(self.universe) // 2:
-            pm = parse_json(self._call("pm_retry", pm_sys, pm_user + "\n\nReturn ONLY the JSON object.", d))
-
-        risk_txt = self._call(
-            "risk", "You are the risk manager. Review the portfolio manager's proposed decisions for excessive "
-                    "concentration, turnover, or risk given current conditions. Return the FINAL decisions in the same "
-                    "JSON schema, changing only what you must (copy unchanged decisions as-is).",
-            f"Date: {d}.\n{render_portfolio(portfolio)}\n\nProposed decisions:\n{json.dumps(pm, ensure_ascii=False)}\n\n"
-            f"{schema(self.max_w, self.cost)}", d)
-        final = parse_json(risk_txt)
-        if len(final.get("decisions", []) or []) < len(self.universe) // 2:
-            final = pm  # risk manager output unusable -> fall back to PM
+            pm = parse_json(self._call("pm_retry", pm_user + "\n\nReturn ONLY the JSON object.", d))
             self.failures += int(len(pm.get("decisions", []) or []) < len(self.universe) // 2)
 
+        risk_user = (f"{ctx}## Portfolio manager's proposal\n{json.dumps(pm, ensure_ascii=False)}\n\n---\n"
+                     f"## Your role\n{RISK}\n\n{pf_block}## Output\n{RISK_SCHEMA.replace('MAXW', str(self.max_w))}")
+        risk = parse_json(self._call("risk", risk_user, d))
+        changes = {str(c.get("symbol", "")).upper(): c for c in (risk.get("changes") or []) if isinstance(c, dict)}
+        final_list = [changes.pop(str(x.get("symbol", "")).upper(), x) for x in (pm.get("decisions") or [])]
+        final_list += list(changes.values())  # symbols the PM omitted
+        final = {"market_view": pm.get("market_view", ""), "decisions": final_list}
+
         dec = to_decision(final, self.universe)
-        pm_dec = to_decision(pm, self.universe)
-        dec["meta"]["risk_changed"] = sorted(s for s in self.universe
-                                             if (pm_dec["actions"].get(s), pm_dec["weights"].get(s))
-                                             != (dec["actions"].get(s), dec["weights"].get(s)))
+        dec["meta"]["risk_changed"] = sorted(str(c.get("symbol", "")).upper() for c in (risk.get("changes") or [])
+                                             if isinstance(c, dict))
+        dec["meta"]["risk_assessment"] = risk.get("assessment", "")
         dec["meta"]["analyst_scores"] = {r: {x.get("symbol"): x.get("score") for x in v} for r, v in reports.items()}
         trades = {s: a for s, a in dec.get("actions", {}).items() if a != "HOLD"}
         self.history.append(f"{d}: " + (", ".join(f"{a} {s}->{dec['weights'].get(s)}" for s, a in trades.items())

@@ -30,13 +30,13 @@ from scipy.stats import spearmanr
 
 from ..llm import parse_json
 from .baselines import Agent
-from .common import render_market
+from .common import SHARED_SYSTEM, market_prefix
 
-ANALYST_SYS = """You are an equity analyst covering 20 large-cap US stocks. You do NOT place trades. \
-For each stock estimate the probability that it OUTPERFORMS the equal-weighted average of these 20 stocks \
+ANALYST_ROLE = """## Your role
+You are an equity analyst. You do NOT place trades. For each stock estimate the probability that it OUTPERFORMS the equal-weighted average of these 20 stocks \
 over the next {h} trading days. Be calibrated: these are efficiently priced large caps, so most \
 probabilities should be close to 0.5; move away from 0.5 only when the evidence is specific and not yet \
-priced in. Yesterday's price move alone is weak evidence. You only know information dated before today."""
+priced in. Yesterday's price move alone is weak evidence."""
 
 ANALYST_SCHEMA = """Respond with ONE JSON object and nothing else:
 {"analysis": [{"symbol": "AAPL", "p_outperform": 0.0-1.0, "confidence": 0.0-1.0, "evidence": "<one short sentence>"}]}
@@ -116,7 +116,8 @@ class CalibratedPMAgent(Agent):
         user = (f"Today is {view.asof}. Previous lessons:\n{self.lessons or '(none)'}\n\n"
                 f"Your worst recent calls:\n{fmt(worst)}\n\nYour best recent calls:\n{fmt(best)}\n\n"
                 'Return ONE JSON object: {"lessons": ["...", "..."]}')
-        out = self.llm.chat([{"role": "system", "content": REFLECT_SYS}, {"role": "user", "content": user}],
+        out = self.llm.chat([{"role": "system", "content": SHARED_SYSTEM},
+                             {"role": "user", "content": user + "\n\n## Your role\n" + REFLECT_SYS}],
                             role="reflect", meta={"date": view.asof})
         ls = parse_json(out["content"]).get("lessons") or []
         if ls:
@@ -131,9 +132,9 @@ class CalibratedPMAgent(Agent):
         g, ic_obs, n_ic = self._gate(mat)
 
         lessons = f"\n\nLessons from reviewing your past predictions:\n{self.lessons}" if (self.use_memory and self.lessons) else ""
-        user = (f"Today is {d}. Data as of yesterday's close:\n\n{render_market(view, self.universe)}"
-                f"{lessons}\n\n{ANALYST_SCHEMA}")
-        msgs = [{"role": "system", "content": ANALYST_SYS.format(h=self.h)}, {"role": "user", "content": user}]
+        user = (f"{market_prefix(view, self.universe)}\n{ANALYST_ROLE.format(h=self.h)}{lessons}\n\n"
+                f"## Output\n{ANALYST_SCHEMA}")
+        msgs = [{"role": "system", "content": SHARED_SYSTEM}, {"role": "user", "content": user}]
         obj = {}
         for attempt in range(2):
             out = self.llm.chat(msgs, role="analyst", meta={"date": d, "attempt": attempt})

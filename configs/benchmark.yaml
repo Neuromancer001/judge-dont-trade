@@ -41,6 +41,7 @@ llm_profiles:
     max_tokens: 8000
     # USD per 1M tokens, fill in from the provider's pricing page for cost reporting
     price_in: null
+    price_in_cache_hit: null   # DeepSeek bills prefix-cache hits at a lower rate
     price_out: null
   # Model 2: larger DeepSeek V4-Pro (thinking by default). Released 2026-04 (GA 2026-08), cutoff not published.
   deepseek-v4-pro:
@@ -50,6 +51,7 @@ llm_profiles:
     max_tokens: 32000
     timeout_sec: 600
     price_in: null
+    price_in_cache_hit: null   # DeepSeek bills prefix-cache hits at a lower rate
     price_out: null
   # Optional ablation: same flash model, thinking mode. Contrast = reasoning vs non-reasoning.
   # (temperature is ignored by the API in thinking mode; max_tokens includes the reasoning trace)
@@ -60,6 +62,7 @@ llm_profiles:
     max_tokens: 32000
     timeout_sec: 600
     price_in: null
+    price_in_cache_hit: null   # DeepSeek bills prefix-cache hits at a lower rate
     price_out: null
   # Optional third model from a different family (any OpenAI-compatible endpoint).
   # openrouter-qwen:

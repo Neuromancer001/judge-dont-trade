@@ -3,11 +3,11 @@ from __future__ import annotations
 
 from ..llm import parse_json
 from .baselines import Agent
-from .common import render_market, render_portfolio, schema, to_decision
+from .common import SHARED_SYSTEM, market_prefix, render_portfolio, schema, to_decision
 
-SYSTEM = """You are a portfolio manager trading a fixed universe of 20 large-cap US stocks, long-only, \
-once per day before the market opens. Your goal is to maximise risk-adjusted return over the whole \
-evaluation period. You only know information dated before today."""
+ROLE = """## Your role
+You are the portfolio manager. Using the market data above, decide today's trades to maximise \
+risk-adjusted return over the whole evaluation period."""
 
 
 class SingleCallAgent(Agent):
@@ -22,10 +22,9 @@ class SingleCallAgent(Agent):
 
     def act(self, view, portfolio):
         hist = "\n".join(self.history[-self.hist_n:]) or "(none yet)"
-        user = (f"Today is {view.asof} (decide before the open).\n\n{render_portfolio(portfolio)}\n\n"
-                f"Your recent decisions:\n{hist}\n\n## Market data (as of yesterday's close)\n\n"
-                f"{render_market(view, self.universe)}\n\n{schema(self.max_w, self.cost)}")
-        msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
+        user = (f"{market_prefix(view, self.universe)}\n{ROLE}\n\n## Your portfolio\n{render_portfolio(portfolio)}\n\n"
+                f"Your recent decisions:\n{hist}\n\n## Output\n{schema(self.max_w, self.cost)}")
+        msgs = [{"role": "system", "content": SHARED_SYSTEM}, {"role": "user", "content": user}]
         dec = {}
         for attempt in range(2):
             out = self.llm.chat(msgs, role="decision", meta={"date": view.asof, "attempt": attempt})

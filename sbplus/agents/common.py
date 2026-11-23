@@ -20,6 +20,25 @@ Rules:
 - Every trade costs COSTBPS bps of traded value."""
 
 
+# ---------------------------------------------------------------- prompt layout for prefix caching
+# Providers such as DeepSeek cache identical prompt PREFIXES. Every framework/role therefore uses the
+# same system prompt and starts the user message with the same day-level market block; anything
+# framework-, role- or portfolio-specific comes AFTER it. Same day => byte-identical prefix across
+# seeds, frameworks and roles => cache hits.
+SHARED_SYSTEM = (
+    "You are an AI agent taking part in a daily stock-trading evaluation. Universe: 20 large-cap US stocks, "
+    "long-only. Decisions are made each trading day before the market opens. You only know information "
+    "dated before today; do not assume knowledge of later events. Your role and the required output format "
+    "are given at the end of the user message."
+)
+
+
+def market_prefix(view, universe: list[str], **kw) -> str:
+    """Day-level block shared by all frameworks (depends only on the date)."""
+    return (f"# Trading day {view.asof}\n## Market data (as of the previous close)\n\n"
+            f"{render_market(view, universe, **kw)}\n\n---\n")
+
+
 def render_portfolio(pf: dict) -> str:
     pos = {s: round(w, 4) for s, w in sorted(pf["weights"].items(), key=lambda x: -x[1]) if w > 1e-4}
     return (f"Portfolio value: ${pf['nav']:,.0f} | cash weight: {pf['cash_weight']:.3f} | "

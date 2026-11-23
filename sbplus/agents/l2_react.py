@@ -10,12 +10,10 @@ import json
 
 from ..llm import parse_json
 from .baselines import Agent
-from .common import render_portfolio, to_decision
+from .common import SHARED_SYSTEM, render_portfolio, to_decision
 
-SYSTEM = """You are a portfolio manager trading a fixed universe of 20 large-cap US stocks, long-only, \
-once per day before the market opens. Your goal is to maximise risk-adjusted return over the whole \
-evaluation period. You only know information dated before today.
-
+ROLE = """## Your role
+You are the portfolio manager. Your goal is to maximise risk-adjusted return over the whole evaluation period.
 Work in a loop: think briefly, call tools to gather the information you need, then call \
 submit_decisions exactly once. You have at most {max_steps} tool-calling turns; be selective. \
 Each trade costs {cost} bps of traded value. Long-only, per-stock weight in [0, {maxw}], total <= 1."""
@@ -90,10 +88,11 @@ class ReActAgent(Agent):
             for s in self.universe for f in [view.price_features(s)])
         hist = "\n".join(self.history[-self.hist_n:]) or "(none yet)"
         msgs = [
-            {"role": "system", "content": SYSTEM.format(max_steps=self.max_steps, cost=self.cost, maxw=self.max_w)},
-            {"role": "user", "content": f"Today is {view.asof}.\n\n{render_portfolio(portfolio)}\n\n"
-                                        f"Your recent decisions:\n{hist}\n\nOverview (as of yesterday's close):\n{overview}\n\n"
-                                        "Gather what you need, then call submit_decisions."},
+            {"role": "system", "content": SHARED_SYSTEM},
+            {"role": "user", "content": f"# Trading day {view.asof}\n## Overview (as of the previous close)\n{overview}\n\n---\n"
+                                        f"{ROLE.format(max_steps=self.max_steps, cost=self.cost, maxw=self.max_w)}\n\n"
+                                        f"## Your portfolio\n{render_portfolio(portfolio)}\n\nYour recent decisions:\n{hist}\n\n"
+                                        "Gather what you need with the tools, then call submit_decisions."},
         ]
         final, steps = None, 0
         for steps in range(1, self.max_steps + 1):

@@ -66,7 +66,7 @@ def run(cfg: dict, window: str, agent_name: str, model: str | None, seed: int, m
                 "days": len(days), "wall_s": round(time.time() - t0, 1),
                 "parse_failures": getattr(agent, "failures", 0)}
     if llm:
-        m["usage"] = {**llm.usage, "usd": llm.cost_usd()}
+        m["usage"] = {**llm.usage, "usd": llm.cost_usd(), "usd_billed": llm.cost_usd(billed=True)}
         with open(out / "llm_calls.jsonl", "w") as f:
             for row in llm.log:
                 f.write(json.dumps(row) + "\n")
