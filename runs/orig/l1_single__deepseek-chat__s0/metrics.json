@@ -1,0 +1,82 @@
+{
+ "net": {
+  "cum_return": 0.012995731316798986,
+  "ann_vol": 0.165979897952111,
+  "sharpe": 0.31831409281566353,
+  "sortino": 0.4517208420219397,
+  "max_drawdown": -0.10911388512647058,
+  "excess_cum_vs_ew_bh": 0.0036806530283708394,
+  "info_ratio": -0.0329181507648255
+ },
+ "gross": {
+  "cum_return": 0.017897552698241004,
+  "ann_vol": 0.16572510035617974,
+  "sharpe": 0.40699955688479866,
+  "sortino": 0.5798573078189625,
+  "max_drawdown": -0.10690343625962295
+ },
+ "trading": {
+  "avg_daily_turnover": 0.05779173284865035,
+  "total_cost_usd": 458.4751112664019,
+  "cost_drag": 0.0049018213814418414,
+  "n_trades": 187,
+  "pct_days_traded": 0.6144578313253012,
+  "avg_cash_weight": 0.1240860796816004
+ },
+ "decision": {
+  "n_signals": 1660,
+  "ic_mean": 0.06503430514973309,
+  "ic_tstat": 1.5023201570090043,
+  "ic_days": 83,
+  "hit_rate_xs": 0.5356900067980965,
+  "ic1_mean": 0.06503430514973309,
+  "ic1_t": 1.5023201570090043,
+  "icmn1_mean": 0.021179454660748255,
+  "icmn1_t": 0.711825994460754,
+  "ic5_mean": 0.009302231157879592,
+  "ic5_t": 0.09676734304870557,
+  "icmn5_mean": 0.005779509013497606,
+  "icmn5_t": 0.08133477621039396
+ },
+ "vs_ew_bh_test": {
+  "mean_daily_diff_bps": -0.13604044404317966,
+  "ann_diff": -0.0034282191898881275,
+  "ci95_ann_diff": [
+   -0.3020558115609892,
+   0.2817187150520353
+  ],
+  "p_two_sided": 0.9988
+ },
+ "n_days": 83,
+ "run": {
+  "window": "orig",
+  "agent": "l1_single",
+  "model": "deepseek-chat",
+  "seed": 0,
+  "temperature": 0.0,
+  "agent_args": {},
+  "tag": "",
+  "days": 83,
+  "wall_s": 377.5,
+  "parse_failures": 0
+ },
+ "usage": {
+  "calls": 83,
+  "cached_calls": 0,
+  "prompt_tokens": 806275,
+  "completion_tokens": 85561,
+  "latency_s": 375.53,
+  "by_role": {
+   "decision": {
+    "calls": 83,
+    "prompt_tokens": 806275,
+    "completion_tokens": 85561
+   }
+  },
+  "billed_prompt_tokens": 806275,
+  "billed_cache_hit_tokens": 746880,
+  "billed_completion_tokens": 85561,
+  "usd": null,
+  "usd_billed": null
+ }
+}
