@@ -9,6 +9,9 @@ decision = {
 """
 from .baselines import CashAgent, EqualWeightBH, MomentumAgent, RandomAgent
 from .l1_single import SingleCallAgent
+from .l2_react import ReActAgent
+from .l3_multi import MultiAgent
+from .l4_ours import CalibratedPMAgent
 
 REGISTRY = {
     "b0_cash": CashAgent,
@@ -16,6 +19,9 @@ REGISTRY = {
     "b0_momentum": MomentumAgent,
     "b0_random": RandomAgent,
     "l1_single": SingleCallAgent,
+    "l2_react": ReActAgent,
+    "l3_multi": MultiAgent,
+    "l4_ours": CalibratedPMAgent,
 }
 
-LLM_AGENTS = {"l1_single"}
+LLM_AGENTS = {"l1_single", "l2_react", "l3_multi", "l4_ours"}

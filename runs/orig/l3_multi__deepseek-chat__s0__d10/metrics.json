@@ -1,0 +1,92 @@
+{
+ "net": {
+  "cum_return": -0.015136897208205324,
+  "ann_vol": 0.07107885204037086,
+  "sharpe": -5.371427988994473,
+  "sortino": -5.949147104174637,
+  "max_drawdown": -0.017859536147997734,
+  "excess_cum_vs_ew_bh": 0.03933957782671593,
+  "info_ratio": 6.333033032866953
+ },
+ "gross": {
+  "cum_return": -0.014456279984466636,
+  "ann_vol": 0.07099806460169918,
+  "sharpe": -5.13277305846195,
+  "sortino": -5.736332042751136,
+  "max_drawdown": -0.01764271967051756
+ },
+ "trading": {
+  "avg_daily_turnover": 0.0689170606345975,
+  "total_cost_usd": 68.63241935147909,
+  "cost_drag": 0.0006806172237386636,
+  "n_trades": 27,
+  "pct_days_traded": 0.6,
+  "avg_cash_weight": 0.6082189422467171
+ },
+ "decision": {
+  "n_signals": 197,
+  "ic_mean": 0.0992296457279511,
+  "ic_tstat": 0.6315308411591454,
+  "ic_days": 10,
+  "hit_rate_xs": 0.550561797752809
+ },
+ "vs_ew_bh_test": null,
+ "n_days": 10,
+ "run": {
+  "window": "orig",
+  "agent": "l3_multi",
+  "model": "deepseek-chat",
+  "seed": 0,
+  "temperature": 0.7,
+  "agent_args": {},
+  "tag": "",
+  "days": 10,
+  "wall_s": 338.4,
+  "parse_failures": 0
+ },
+ "usage": {
+  "calls": 70,
+  "cached_calls": 0,
+  "prompt_tokens": 239316,
+  "completion_tokens": 67241,
+  "latency_s": 338.09,
+  "by_role": {
+   "analyst_fundamentals": {
+    "calls": 10,
+    "prompt_tokens": 18129,
+    "completion_tokens": 12006
+   },
+   "analyst_news": {
+    "calls": 10,
+    "prompt_tokens": 46402,
+    "completion_tokens": 11997
+   },
+   "analyst_technical": {
+    "calls": 10,
+    "prompt_tokens": 30547,
+    "completion_tokens": 13751
+   },
+   "bull": {
+    "calls": 10,
+    "prompt_tokens": 37860,
+    "completion_tokens": 4375
+   },
+   "bear": {
+    "calls": 10,
+    "prompt_tokens": 42275,
+    "completion_tokens": 4069
+   },
+   "pm": {
+    "calls": 10,
+    "prompt_tokens": 50143,
+    "completion_tokens": 10734
+   },
+   "risk": {
+    "calls": 10,
+    "prompt_tokens": 13960,
+    "completion_tokens": 10309
+   }
+  },
+  "usd": null
+ }
+}

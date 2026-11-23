@@ -20,7 +20,7 @@ from .metrics import all_metrics
 
 
 def run(cfg: dict, window: str, agent_name: str, model: str | None, seed: int, max_days: int | None = None,
-        tag: str = "", temperature: float = 0.7) -> Path:
+        tag: str = "", temperature: float = 0.7, agent_args: dict | None = None) -> Path:
     snap = Snapshot(Path(cfg["paths"]["snapshots"]) / window)
     days = snap.days[:max_days] if max_days else snap.days
     ex = cfg["execution"]
@@ -29,7 +29,8 @@ def run(cfg: dict, window: str, agent_name: str, model: str | None, seed: int, m
         if not model:
             raise SystemExit("--model is required for LLM agents")
         llm = LLM(cfg["llm_profiles"][model], cfg["paths"]["llm_cache"], sample_id=seed, temperature=temperature)
-    agent = REGISTRY[agent_name](snap.universe, seed=seed, llm=llm, max_weight=ex["max_weight"], cost_bps=ex["cost_bps"])
+    agent = REGISTRY[agent_name](snap.universe, seed=seed, llm=llm, max_weight=ex["max_weight"], cost_bps=ex["cost_bps"],
+                                     **(agent_args or {}))
     env = MarketEnv(snap, cfg)
 
     run_id = f"{agent_name}__{model or 'none'}__s{seed}" + (f"__{tag}" if tag else "") + (f"__d{max_days}" if max_days else "")
@@ -61,6 +62,7 @@ def run(cfg: dict, window: str, agent_name: str, model: str | None, seed: int, m
         df.to_parquet(out / f"{k}.parquet", index=False)
     m = all_metrics(res, snap, cfg)
     m["run"] = {"window": window, "agent": agent_name, "model": model, "seed": seed, "temperature": temperature,
+                "agent_args": agent_args or {}, "tag": tag,
                 "days": len(days), "wall_s": round(time.time() - t0, 1),
                 "parse_failures": getattr(agent, "failures", 0)}
     if llm:
@@ -85,10 +87,12 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--max-days", type=int, default=None)
     ap.add_argument("--temperature", type=float, default=0.7)
-    ap.add_argument("--tag", default="")
+    ap.add_argument("--tag", default="", help="suffix for the run folder, e.g. an ablation name")
+    ap.add_argument("--agent-args", default="{}", help='JSON kwargs for the agent, e.g. \'{"gate": false}\'')
     ap.add_argument("--config", default=None)
     a = ap.parse_args()
-    run(load_config(a.config), a.window, a.agent, a.model, a.seed, a.max_days, a.tag, a.temperature)
+    run(load_config(a.config), a.window, a.agent, a.model, a.seed, a.max_days, a.tag, a.temperature,
+        json.loads(a.agent_args))
 
 
 if __name__ == "__main__":

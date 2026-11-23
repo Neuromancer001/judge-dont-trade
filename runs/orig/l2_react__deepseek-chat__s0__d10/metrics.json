@@ -1,0 +1,62 @@
+{
+ "net": {
+  "cum_return": -0.04725330084044144,
+  "ann_vol": 0.15773756183629387,
+  "sharpe": -7.643337890064746,
+  "sortino": -7.8009527182956875,
+  "max_drawdown": -0.04679526637464859,
+  "excess_cum_vs_ew_bh": 0.00722317419447982,
+  "info_ratio": 1.3993899716834335
+ },
+ "gross": {
+  "cum_return": -0.04462160228168477,
+  "ann_vol": 0.15732943128862348,
+  "sharpe": -7.223792846104648,
+  "sortino": -7.510681514053682,
+  "max_drawdown": -0.04515536663127284
+ },
+ "trading": {
+  "avg_daily_turnover": 0.2741921274641982,
+  "total_cost_usd": 269.028319859859,
+  "cost_drag": 0.002631698558756325,
+  "n_trades": 91,
+  "pct_days_traded": 1.0,
+  "avg_cash_weight": 0.07371418482462441
+ },
+ "decision": {
+  "n_signals": 174,
+  "ic_mean": 0.10139726978391694,
+  "ic_tstat": 0.6289941810444669,
+  "ic_days": 10,
+  "hit_rate_xs": 0.5443037974683544
+ },
+ "vs_ew_bh_test": null,
+ "n_days": 10,
+ "run": {
+  "window": "orig",
+  "agent": "l2_react",
+  "model": "deepseek-chat",
+  "seed": 0,
+  "temperature": 0.7,
+  "agent_args": {},
+  "tag": "",
+  "days": 10,
+  "wall_s": 94.1,
+  "parse_failures": 0
+ },
+ "usage": {
+  "calls": 31,
+  "cached_calls": 0,
+  "prompt_tokens": 146283,
+  "completion_tokens": 16175,
+  "latency_s": 93.85,
+  "by_role": {
+   "react_step": {
+    "calls": 31,
+    "prompt_tokens": 146283,
+    "completion_tokens": 16175
+   }
+  },
+  "usd": null
+ }
+}
