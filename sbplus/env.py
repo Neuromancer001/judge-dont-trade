@@ -173,8 +173,8 @@ class MarketEnv:
                               "cash": self.net.cash, "turnover": notional / max(self.net.value(po) + cost, 1e-9),
                               "cost": cost})
         for s, w in tg.items():
-            self.trade_rows.append({"date": day, "symbol": s, "from_w": round(cur.get(s, 0.0), 5),
-                                    "to_w": round(w, 5), "price_open": float(self.s.open.at[day, s])})
+            self.trade_rows.append({"date": day, "symbol": s, "from_w": cur.get(s, 0.0),
+                                    "to_w": w, "price_open": float(self.s.open.at[day, s])})
         sig = decision.get("signals", {}) or {}
         for s in self.s.universe:
             self.decision_rows.append({"date": day, "symbol": s,
