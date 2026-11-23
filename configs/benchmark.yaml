@@ -64,7 +64,30 @@ llm_profiles:
     price_in: null
     price_in_cache_hit: null   # DeepSeek bills prefix-cache hits at a lower rate
     price_out: null
-  # Optional third model from a different family (any OpenAI-compatible endpoint).
+  # Second model family (Alibaba Model Studio / DashScope, OpenAI-compatible endpoint).
+  # Qwen3.5 released 2026-02-16 -> training data predates the fresh window (2026-07-01).
+  # VERIFY the exact model id in the Bailian console (prefer a dated snapshot for reproducibility).
+  qwen3.5-flash:
+    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    model: qwen3.5-flash
+    api_key_env: DASHSCOPE_API_KEY
+    max_tokens: 8000
+    timeout_sec: 300
+    price_in: null
+    price_in_cache_hit: null
+    price_out: null
+  # Optional third family (ByteDance Volcano Ark). Seed 2.1 released 2026-06-23 (close to the fresh window).
+  # VERIFY the model id (or endpoint id) in the Ark console.
+  doubao-seed-2.1-lite:
+    base_url: https://ark.cn-beijing.volces.com/api/v3
+    model: doubao-seed-2-1-lite
+    api_key_env: ARK_API_KEY
+    max_tokens: 8000
+    timeout_sec: 300
+    price_in: null
+    price_in_cache_hit: null
+    price_out: null
+  # Optional other family (any OpenAI-compatible endpoint).
   # openrouter-qwen:
   #   base_url: https://openrouter.ai/api/v1
   #   model: qwen/qwen3-235b-a22b-2507
