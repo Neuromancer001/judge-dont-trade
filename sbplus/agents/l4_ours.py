@@ -30,7 +30,7 @@ from scipy.stats import spearmanr
 
 from ..llm import parse_json
 from .baselines import Agent
-from .common import INFO_SETS, SHARED_SYSTEM, market_prefix
+from .common import FUND_KEYS_ANON, INFO_SETS, SHARED_SYSTEM, market_prefix
 
 ANALYST_ROLE = """## Your role
 You are an equity analyst. You do NOT place trades. For each stock estimate the probability that it OUTPERFORMS the equal-weighted average of these 20 stocks \
@@ -52,7 +52,7 @@ class CalibratedPMAgent(Agent):
 
     def __init__(self, universe, seed=0, llm=None, max_weight=0.2, cost_bps=10, horizon=5, exposure=0.95,
                  tilt=1.0, ema=True, ema_alpha=0.4, gate=True, gate_prior_ic=0.03, gate_prior_n=10, gate_full_ic=0.05,
-                 band=0.01, memory=True, reflect_every=5, info="all", score_norm="raw", neutralize=False, **kw):
+                 band=0.01, memory=True, reflect_every=5, info="all", score_norm="raw", neutralize=False, anonymize=False, fund_keys="full", **kw):
         super().__init__(universe, seed)
         self.llm, self.max_w, self.cost = llm, max_weight, cost_bps
         self.h, self.exposure, self.tilt = int(horizon), float(exposure), float(tilt)
@@ -62,6 +62,16 @@ class CalibratedPMAgent(Agent):
         self.use_memory, self.reflect_every = bool(memory), int(reflect_every)
         self.fields = INFO_SETS[info]
         self.score_norm, self.neutralize = score_norm, bool(neutralize)
+        # anonymize: tickers -> stable random codes, ratios-only fundamentals (memorisation control)
+        self.anon = bool(anonymize)
+        if self.anon:
+            perm = np.random.default_rng(1000 + seed).permutation(len(universe))
+            self.alias = {s: f"S{perm[i] + 1:02d}" for i, s in enumerate(universe)}
+            self.unalias = {v: k for k, v in self.alias.items()}
+            if "news" in self.fields:
+                raise ValueError("anonymize is only meaningful without news (headlines name the company)")
+            self.use_memory = False  # reflection prompts would reveal tickers
+        self.fkeys = FUND_KEYS_ANON if (self.anon or fund_keys == "ratios") else None
         self.S = {s: 0.0 for s in universe}
         self.preds: list[dict] = []  # {date, symbol, score, p, evidence}
         self.days_seen: list[str] = []
@@ -157,8 +167,10 @@ class CalibratedPMAgent(Agent):
         g, ic_obs, n_ic = self._gate(mat)
 
         lessons = f"\n\nLessons from reviewing your past predictions:\n{self.lessons}" if (self.use_memory and self.lessons) else ""
-        user = (f"{market_prefix(view, self.universe, fields=self.fields)}\n{ANALYST_ROLE.format(h=self.h)}{lessons}\n\n"
+        user = (f"{market_prefix(view, self.universe, fields=self.fields, labels=self.alias if self.anon else None, fkeys=self.fkeys)}\n{ANALYST_ROLE.format(h=self.h)}{lessons}\n\n"
                 f"## Output\n{ANALYST_SCHEMA}")
+        if self.anon:
+            user = user.replace('"symbol": "AAPL"', '"symbol": "S01"')
         msgs = [{"role": "system", "content": SHARED_SYSTEM}, {"role": "user", "content": user}]
         obj = {}
         for attempt in range(2):
@@ -174,6 +186,8 @@ class CalibratedPMAgent(Agent):
         raw = {}
         for a in obj.get("analysis", []) or []:
             s = str(a.get("symbol", "")).upper()
+            if self.anon:
+                s = self.unalias.get(s, "")
             if s not in self.universe:
                 continue
             try:

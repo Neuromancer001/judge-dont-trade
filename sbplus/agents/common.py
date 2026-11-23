@@ -33,7 +33,7 @@ SHARED_SYSTEM = (
 )
 
 
-def market_prefix(view, universe: list[str], **kw) -> str:
+def market_prefix(view, universe: list[str], **kw) -> str:  # kw: fields, labels, fkeys
     """Day-level block shared by all frameworks (depends only on the date)."""
     return (f"# Trading day {view.asof}\n## Market data (as of the previous close)\n\n"
             f"{render_market(view, universe, **kw)}\n\n---\n")
@@ -54,14 +54,20 @@ INFO_SETS = {
 }
 
 
+FUND_KEYS = ["pe_ttm", "eps_ttm", "revenue_yoy", "net_margin", "market_cap_busd", "dividend_yield", "days_since_filing"]
+# ratios only: no absolute size (market cap, revenue, EPS level) that would identify the company
+FUND_KEYS_ANON = ["pe_ttm", "revenue_yoy", "net_margin", "dividend_yield", "days_since_filing"]
+
+
 def render_symbol(view, s: str, news_k: int | None = None, with_news: bool = True,
-                  fields: tuple = ("price", "fund", "news")) -> str:
-    lines = [f"### {s}"]
+                  fields: tuple = ("price", "fund", "news"), label: str | None = None,
+                  fkeys: list[str] | None = None) -> str:
+    lines = [f"### {label or s}"]
     if "price" in fields:
         lines.append(f"price: {json.dumps(view.price_features(s))}")
     if "fund" in fields:
         f = view.fundamentals(s)
-        fkeys = ["pe_ttm", "eps_ttm", "revenue_yoy", "net_margin", "market_cap_busd", "dividend_yield", "days_since_filing"]
+        fkeys = fkeys or FUND_KEYS
         lines.append(f"fundamentals: {json.dumps({k: f.get(k) for k in fkeys if f.get(k) is not None})}")
     if with_news and "news" in fields:
         news = view.news(s, top_k=news_k)
@@ -74,8 +80,9 @@ def render_symbol(view, s: str, news_k: int | None = None, with_news: bool = Tru
     return "\n".join(lines)
 
 
-def render_market(view, universe: list[str], **kw) -> str:
-    return "\n\n".join(render_symbol(view, s, **kw) for s in universe)
+def render_market(view, universe: list[str], labels: dict | None = None, **kw) -> str:
+    order = sorted(universe, key=lambda s: labels[s]) if labels else universe
+    return "\n\n".join(render_symbol(view, s, label=(labels or {}).get(s), **kw) for s in order)
 
 
 def schema(max_w: float, cost_bps: float) -> str:
