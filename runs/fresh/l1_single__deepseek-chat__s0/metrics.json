@@ -1,0 +1,82 @@
+{
+ "net": {
+  "cum_return": 0.03906226764700804,
+  "ann_vol": 0.12188740550156499,
+  "sharpe": 0.9817672217822957,
+  "sortino": 1.3781865727336768,
+  "max_drawdown": -0.06436493446624258,
+  "excess_cum_vs_ew_bh": -0.003064866612414452,
+  "info_ratio": -0.16408756580279873
+ },
+ "gross": {
+  "cum_return": 0.04566294814032923,
+  "ann_vol": 0.12183986264757506,
+  "sharpe": 1.1344687176736292,
+  "sortino": 1.6023044237900652,
+  "max_drawdown": -0.06299937853979265
+ },
+ "trading": {
+  "avg_daily_turnover": 0.07386465433865128,
+  "total_cost_usd": 644.5323016477249,
+  "cost_drag": 0.006600680493321997,
+  "n_trades": 308,
+  "pct_days_traded": 0.7790697674418605,
+  "avg_cash_weight": 0.03182770449918954
+ },
+ "decision": {
+  "n_signals": 1720,
+  "ic_mean": -0.034398278683554766,
+  "ic_tstat": -1.0635401597493381,
+  "ic_days": 86,
+  "hit_rate_xs": 0.5026385224274407,
+  "ic1_mean": -0.034398278683554766,
+  "ic1_t": -1.0635401597493381,
+  "icmn1_mean": -0.028921140059450956,
+  "icmn1_t": -1.065265889411541,
+  "ic5_mean": 0.015776250032710524,
+  "ic5_t": 0.2561009803093565,
+  "icmn5_mean": -0.0037419129218394867,
+  "icmn5_t": -0.06857581723995876
+ },
+ "vs_ew_bh_test": {
+  "mean_daily_diff_bps": -0.34960677301634574,
+  "ann_diff": -0.008810090680011913,
+  "ci95_ann_diff": [
+   -0.16346354415704306,
+   0.13558886212040303
+  ],
+  "p_two_sided": 0.9148
+ },
+ "n_days": 86,
+ "run": {
+  "window": "fresh",
+  "agent": "l1_single",
+  "model": "deepseek-chat",
+  "seed": 0,
+  "temperature": 0.0,
+  "agent_args": {},
+  "tag": "",
+  "days": 86,
+  "wall_s": 400.3,
+  "parse_failures": 0
+ },
+ "usage": {
+  "calls": 86,
+  "cached_calls": 0,
+  "prompt_tokens": 926022,
+  "completion_tokens": 91128,
+  "latency_s": 398.05000000000007,
+  "by_role": {
+   "decision": {
+    "calls": 86,
+    "prompt_tokens": 926022,
+    "completion_tokens": 91128
+   }
+  },
+  "billed_prompt_tokens": 926022,
+  "billed_cache_hit_tokens": 0,
+  "billed_completion_tokens": 91128,
+  "usd": null,
+  "usd_billed": null
+ }
+}

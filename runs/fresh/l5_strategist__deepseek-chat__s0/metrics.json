@@ -1,0 +1,82 @@
+{
+ "net": {
+  "cum_return": 0.0273904638294733,
+  "ann_vol": 0.10860573444208535,
+  "sharpe": 0.7828455099677304,
+  "sortino": 1.1455352723323184,
+  "max_drawdown": -0.05617773248024793,
+  "excess_cum_vs_ew_bh": -0.014736670429949195,
+  "info_ratio": -1.3929990490181128
+ },
+ "gross": {
+  "cum_return": 0.03330320215050819,
+  "ann_vol": 0.10847814679686602,
+  "sharpe": 0.9387025718320777,
+  "sortino": 1.3841571888658197,
+  "max_drawdown": -0.05492978550808836
+ },
+ "trading": {
+  "avg_daily_turnover": 0.06672216427903255,
+  "total_cost_usd": 578.3251429053607,
+  "cost_drag": 0.005912738321034849,
+  "n_trades": 325,
+  "pct_days_traded": 0.9186046511627907,
+  "avg_cash_weight": 0.10115638284282433
+ },
+ "decision": {
+  "n_signals": 1720,
+  "ic_mean": 0.013976728858913068,
+  "ic_tstat": 0.5737187950325939,
+  "ic_days": 86,
+  "hit_rate_xs": 0.4930232558139535,
+  "ic1_mean": 0.013976728858913068,
+  "ic1_t": 0.5737187950325939,
+  "icmn1_mean": -0.009232383283790873,
+  "icmn1_t": -0.4073793418524738,
+  "ic5_mean": -0.021162241821579456,
+  "ic5_t": -0.3670409958897095,
+  "icmn5_mean": -0.011050883021507254,
+  "icmn5_t": -0.20386214809025688
+ },
+ "vs_ew_bh_test": {
+  "mean_daily_diff_bps": -1.7243507374921139,
+  "ann_diff": -0.043453638584801266,
+  "ci95_ann_diff": [
+   -0.123193260735966,
+   0.04256973699914757
+  ],
+  "p_two_sided": 0.3232
+ },
+ "n_days": 86,
+ "run": {
+  "window": "fresh",
+  "agent": "l5_strategist",
+  "model": "deepseek-chat",
+  "seed": 0,
+  "temperature": 0.0,
+  "agent_args": {},
+  "tag": "",
+  "days": 86,
+  "wall_s": 47.0,
+  "parse_failures": 0
+ },
+ "usage": {
+  "calls": 18,
+  "cached_calls": 0,
+  "prompt_tokens": 32174,
+  "completion_tokens": 5952,
+  "latency_s": 38.68,
+  "by_role": {
+   "strategist": {
+    "calls": 18,
+    "prompt_tokens": 32174,
+    "completion_tokens": 5952
+   }
+  },
+  "billed_prompt_tokens": 32174,
+  "billed_cache_hit_tokens": 0,
+  "billed_completion_tokens": 5952,
+  "usd": null,
+  "usd_billed": null
+ }
+}

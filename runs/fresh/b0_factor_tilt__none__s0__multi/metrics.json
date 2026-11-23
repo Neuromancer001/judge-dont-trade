@@ -1,0 +1,65 @@
+{
+ "net": {
+  "cum_return": 0.07057081826215139,
+  "ann_vol": 0.11939667501582885,
+  "sharpe": 1.7332144607399362,
+  "sortino": 2.63831015489392,
+  "max_drawdown": -0.05518295151350339,
+  "excess_cum_vs_ew_bh": 0.028443684002728897,
+  "info_ratio": 2.34918317549255
+ },
+ "gross": {
+  "cum_return": 0.07237882399274986,
+  "ann_vol": 0.11948806489518074,
+  "sharpe": 1.7733920446113098,
+  "sortino": 2.704893464449752,
+  "max_drawdown": -0.055113130840303115
+ },
+ "trading": {
+  "avg_daily_turnover": 0.019731979540948838,
+  "total_cost_usd": 172.90205939610323,
+  "cost_drag": 0.0018080057305982337,
+  "n_trades": 82,
+  "pct_days_traded": 0.4186046511627907,
+  "avg_cash_weight": 0.03829647082676475
+ },
+ "decision": {
+  "n_signals": 1720,
+  "ic_mean": 0.03537331701346389,
+  "ic_tstat": 1.307873550407452,
+  "ic_days": 86,
+  "hit_rate_xs": 0.5159976730657359,
+  "ic1_mean": 0.03537331701346389,
+  "ic1_t": 1.307873550407452,
+  "icmn1_mean": 0.04046161916418953,
+  "icmn1_t": 1.5540891103089434,
+  "ic5_mean": 0.06717957684909948,
+  "ic5_t": 1.1215795494140568,
+  "icmn5_mean": 0.0745235180975695,
+  "icmn5_t": 1.2581060721364392
+ },
+ "vs_ew_bh_test": {
+  "mean_daily_diff_bps": 3.1136862520700683,
+  "ann_diff": 0.07846489355216572,
+  "ci95_ann_diff": [
+   -0.024504916510179803,
+   0.18029137200962825
+  ],
+  "p_two_sided": 0.1356
+ },
+ "n_days": 86,
+ "run": {
+  "window": "fresh",
+  "agent": "b0_factor_tilt",
+  "model": null,
+  "seed": 0,
+  "temperature": 0.0,
+  "agent_args": {
+   "factors": "multi"
+  },
+  "tag": "multi",
+  "days": 86,
+  "wall_s": 0.4,
+  "parse_failures": 0
+ }
+}

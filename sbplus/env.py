@@ -46,7 +46,7 @@ class PITView:
         df = df[df["date"] < self.asof].tail(n)
         if len(df):
             self._audit(df["date"].iloc[-1])
-        return df[["date", "open", "high", "low", "close", "volume"]].reset_index(drop=True)
+        return df[["date", "open", "high", "low", "close", "adj_close", "volume"]].reset_index(drop=True)
 
     def price_features(self, symbol: str) -> dict:
         df = self.s.prices_by_sym[symbol]
