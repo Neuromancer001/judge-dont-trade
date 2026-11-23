@@ -1,0 +1,3 @@
+[submodule "stockbench"]
+	path = stockbench
+	url = https://github.com/ChenYXxxx/stockbench.git

@@ -1,0 +1,47 @@
+{
+ "net": {
+  "cum_return": 0.009325403692121315,
+  "ann_vol": 0.2395789014786275,
+  "sharpe": 0.23522194888287842,
+  "sortino": 0.3487418835182851,
+  "max_drawdown": -0.12663207298770618,
+  "excess_cum_vs_ew_bh": 1.03254036931677e-05,
+  "info_ratio": 0.35232695851338897
+ },
+ "gross": {
+  "cum_return": 0.01032540369212076,
+  "ann_vol": 0.23911717735297994,
+  "sharpe": 0.24779587435345815,
+  "sortino": 0.3677225968751486,
+  "max_drawdown": -0.12650349908492542
+ },
+ "trading": {
+  "avg_daily_turnover": 0.012048192771084338,
+  "total_cost_usd": 99.99999999999999,
+  "cost_drag": 0.001,
+  "n_trades": 20,
+  "pct_days_traded": 0.012048192771084338,
+  "avg_cash_weight": -0.001047266882436769
+ },
+ "decision": {},
+ "vs_ew_bh_test": {
+  "mean_daily_diff_bps": 0.0036609636853628096,
+  "ann_diff": 9.22562848711428e-05,
+  "ci95_ann_diff": [
+   -0.000677156025970333,
+   0.0007959088708315279
+  ],
+  "p_two_sided": 0.7668
+ },
+ "n_days": 83,
+ "run": {
+  "window": "orig",
+  "agent": "b0_ew_bh",
+  "model": null,
+  "seed": 0,
+  "temperature": 0.7,
+  "days": 83,
+  "wall_s": 0.1,
+  "parse_failures": 0
+ }
+}

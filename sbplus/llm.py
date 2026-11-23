@@ -1,0 +1,102 @@
+"""OpenAI-compatible chat client with a content-addressed disk cache and token accounting.
+
+Cache key = (model, messages, temperature, max_tokens, sample_id). Re-running an experiment
+replays cached responses for free; a different seed gives a different sample_id -> fresh sample.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import time
+from pathlib import Path
+
+from json_repair import repair_json
+from openai import OpenAI
+
+
+class LLM:
+    def __init__(self, profile: dict, cache_dir: str, sample_id: int = 0, temperature: float = 0.7):
+        self.p = profile
+        self.model = profile["model"]
+        self.temperature = temperature
+        self.sample_id = sample_id
+        self.cache = Path(cache_dir)
+        self.cache.mkdir(parents=True, exist_ok=True)
+        key = os.environ.get(profile.get("api_key_env", "OPENAI_API_KEY"), "")
+        self.client = OpenAI(api_key=key or "missing", base_url=profile.get("base_url") or None,
+                             timeout=profile.get("timeout_sec", 300), max_retries=3)
+        self.usage = {"calls": 0, "cached_calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
+                      "latency_s": 0.0, "by_role": {}}
+        self.log: list[dict] = []
+
+    def _key(self, messages, max_tokens, tools=None) -> str:
+        blob = json.dumps([self.model, messages, self.temperature, max_tokens, self.sample_id, tools],
+                          sort_keys=True, ensure_ascii=False)
+        return hashlib.sha256(blob.encode()).hexdigest()
+
+    def chat(self, messages: list[dict], role: str = "agent", max_tokens: int | None = None,
+             tools: list | None = None, meta: dict | None = None) -> dict:
+        """Returns {'content', 'tool_calls', 'usage', 'cached'}."""
+        max_tokens = max_tokens or self.p.get("max_tokens", 4000)
+        k = self._key(messages, max_tokens, tools)
+        fp = self.cache / k[:2] / f"{k}.json"
+        if fp.exists():
+            out = json.loads(fp.read_text())
+            out["cached"] = True
+        else:
+            t0 = time.time()
+            kw = dict(model=self.model, messages=messages, temperature=self.temperature, max_tokens=max_tokens)
+            if tools:
+                kw["tools"] = tools
+            resp = self.client.chat.completions.create(**kw)
+            msg = resp.choices[0].message
+            out = {
+                "content": msg.content or "",
+                "reasoning": getattr(msg, "reasoning_content", None) or "",  # thinking-mode trace, for analysis
+                "tool_calls": [{"id": tc.id, "name": tc.function.name, "arguments": tc.function.arguments}
+                               for tc in (msg.tool_calls or [])],
+                "usage": {"prompt_tokens": resp.usage.prompt_tokens, "completion_tokens": resp.usage.completion_tokens},
+                "model_returned": resp.model,
+                "latency_s": round(time.time() - t0, 2),
+                "finish_reason": resp.choices[0].finish_reason,
+            }
+            fp.parent.mkdir(exist_ok=True)
+            fp.write_text(json.dumps(out, ensure_ascii=False))
+            out["cached"] = False
+        u = self.usage
+        u["calls"] += 1
+        u["cached_calls"] += int(out["cached"])
+        u["prompt_tokens"] += out["usage"]["prompt_tokens"]
+        u["completion_tokens"] += out["usage"]["completion_tokens"]
+        u["latency_s"] += out.get("latency_s", 0.0)
+        r = u["by_role"].setdefault(role, {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0})
+        r["calls"] += 1
+        r["prompt_tokens"] += out["usage"]["prompt_tokens"]
+        r["completion_tokens"] += out["usage"]["completion_tokens"]
+        self.log.append({"role": role, "key": k, "cached": out["cached"], **(meta or {}),
+                         "usage": out["usage"], "finish_reason": out.get("finish_reason")})
+        return out
+
+    def cost_usd(self) -> float | None:
+        pi, po = self.p.get("price_in"), self.p.get("price_out")
+        if pi is None or po is None:
+            return None
+        return (self.usage["prompt_tokens"] * pi + self.usage["completion_tokens"] * po) / 1e6
+
+
+def parse_json(text: str) -> dict:
+    """Best-effort JSON extraction (fenced blocks, trailing prose, minor syntax errors)."""
+    t = text.strip()
+    if "```" in t:
+        parts = t.split("```")
+        cands = [p[4:] if p.startswith("json") else p for p in parts[1::2]]
+        t = max(cands, key=len) if cands else t
+    s, e = t.find("{"), t.rfind("}")
+    if s >= 0 and e > s:
+        t = t[s:e + 1]
+    try:
+        return json.loads(t)
+    except json.JSONDecodeError:
+        obj = repair_json(t, return_objects=True)
+        return obj if isinstance(obj, dict) else {}

@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+data/snapshots/_raw/
+runs/llm_cache/
+stockbench/storage/reports/
+stockbench/storage/logs/
+*.log
+.env
+data/*.log
+runs/**/*.log

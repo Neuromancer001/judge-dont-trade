@@ -1,0 +1,229 @@
+symbols_universe:
+- GS
+- MSFT
+- HD
+- V
+- SHW
+- CAT
+- MCD
+- UNH
+- AXP
+- AMGN
+- TRV
+- CRM
+- JPM
+- IBM
+- HON
+- BA
+- AMZN
+- AAPL
+- PG
+- JNJ
+data:
+  mode: auto
+bars:
+  day:
+    adjusted: true
+features:
+  history:
+    price_series_days: 7
+news:
+  lookback_days: 2
+  page_limit: 100
+  top_k_event_count: 5
+portfolio:
+  total_cash: 100000
+  min_cash_ratio: 0.0
+agents:
+  mode: dual
+  dual_agent:
+    fundamental_filter:
+      temperature: 0.7
+      max_tokens: 8000
+      prompt: fundamental_filter_v1.txt
+    decision_agent:
+      temperature: 0.7
+      max_tokens: 8000
+      prompt: decision_agent_v1.txt
+  retry:
+    max_attempts: 3
+llm_profiles:
+  openai:
+    provider: openai
+    base_url: ''
+    model: oss-120b
+    backtest_report_model: oss-120b
+    auth_required: true
+    timeout_sec: 360
+    retry:
+      max_retries: 3
+      backoff_factor: 0.5
+  deepseek-v3.1:
+    provider: openai
+    base_url: ''
+    model: deepseek-v3.1-250821
+    backtest_report_model: deepseek-v3.1-250821
+    auth_required: true
+    timeout_sec: 180
+    retry:
+      max_retries: 3
+      backoff_factor: 0.5
+  kimi-k2-0711-preview:
+    provider: openai
+    base_url: ''
+    model: kimi-k2-0711-preview
+    backtest_report_model: kimi-k2-0711-preview
+    auth_required: true
+    timeout_sec: 360
+    retry:
+      max_retries: 3
+      backoff_factor: 0.5
+  qwen3-235b-a22b-instruct-2507:
+    provider: openai
+    base_url: https://api.chatanywhere.tech/v1
+    model: qwen3-235b-a22b-instruct-2507
+    backtest_report_model: qwen3-235b-a22b-instruct-2507
+    auth_required: true
+    timeout_sec: 180
+    retry:
+      max_retries: 3
+      backoff_factor: 0.5
+  gpt-oss-20b:
+    provider: openai
+    base_url: https://api.chatanywhere.tech/v1
+    model: gpt-oss-20b
+    backtest_report_model: gpt-oss-20b
+    auth_required: true
+    timeout_sec: 180
+    retry:
+      max_retries: 3
+      backoff_factor: 0.5
+  gpt-oss-120b:
+    provider: openai
+    base_url: https://api.chatanywhere.tech/v1
+    model: gpt-oss-120b
+    backtest_report_model: gpt-oss-120b
+    auth_required: true
+    timeout_sec: 180
+    retry:
+      max_retries: 3
+      backoff_factor: 0.5
+  vllm:
+    provider: vllm
+    base_url: http://localhost:8000/v1
+    single_agent_model: qwen2.5-7b-instruct
+    backtest_report_model: qwen2.5-7b-instruct
+    auth_required: false
+    timeout_sec: 120
+    retry:
+      max_retries: 2
+      backoff_factor: 1.0
+  none:
+    provider: none
+    base_url: ''
+    backtest_report_model: mock-model
+    auth_required: false
+    timeout_sec: 1
+    retry:
+      max_retries: 0
+  deepseek-chat:
+    provider: openai
+    base_url: https://api.deepseek.com/v1
+    model: deepseek-chat
+    backtest_report_model: deepseek-chat
+    auth_required: true
+    timeout_sec: 180
+    retry:
+      max_retries: 3
+      backoff_factor: 0.5
+cache:
+  mode: llm_write_only
+logging:
+  console_level: INFO
+  file_level: INFO
+  intercept_std_logging: true
+backtest:
+  warmup_days: 15
+  history:
+    max_records_per_symbol: 7
+    max_history_days: 30
+  enable_detailed_logging: true
+  benchmark:
+    symbol: SPY
+    field: close
+    reindex: inner_join
+    fill: ffill
+    fill_limit: 3
+    type: per_symbol_buy_and_hold
+    total_cash: null
+    trade_price_field: open
+    daily_metrics:
+      enabled: true
+      metrics:
+      - cum_return
+      - max_drawdown
+      - sortino
+      sortino:
+        mode: to_date
+        window: 63
+      save_format:
+      - text
+      - image
+    aggregated_analysis:
+      enabled: true
+      plots:
+        cumreturn_analysis: true
+        price_trends: true
+      visualization:
+        individual_alpha: 0.3
+        average_linewidth: 3
+        figure_size:
+        - 12
+        - 8
+        dpi: 300
+      key_metrics:
+        highlight:
+        - cum_return
+        - max_drawdown
+        - sortino
+        annotation_box: true
+    multi_period_analysis:
+      enabled: true
+      plots:
+        performance_heatmap: true
+        rolling_sortino: true
+        rolling_sharpe: true
+        rolling_drawdown: true
+        ranking_over_time: true
+      windows:
+        heatmap_periods:
+        - 5
+        - 10
+        - 21
+        - 42
+        - 63
+        - 126
+        - 252
+        rolling_window: 63
+        ranking_window: 21
+      visualization:
+        figure_size:
+        - 14
+        - 8
+        dpi: 300
+        alpha: 0.8
+        linewidth: 1.5
+  timespan: day
+  commission_bps: 1.0
+  slippage_bps: 2.0
+  fill_ratio: 1.0
+  max_positions: 20
+  rebalance_at_open: false
+  summary_llm: false
+api:
+  polygon:
+    api_key: ${POLYGON_API_KEY}
+    base_url: https://api.polygon.io
+  finnhub:
+    api_key: ${FINNHUB_API_KEY}
+    base_url: https://finnhub.io/api/v1

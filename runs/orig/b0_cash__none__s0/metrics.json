@@ -1,0 +1,47 @@
+{
+ "net": {
+  "cum_return": 0.0,
+  "ann_vol": 0.0,
+  "sharpe": NaN,
+  "sortino": NaN,
+  "max_drawdown": 0.0,
+  "excess_cum_vs_ew_bh": -0.009315078288428147,
+  "info_ratio": -0.23509347717644402
+ },
+ "gross": {
+  "cum_return": 0.0,
+  "ann_vol": 0.0,
+  "sharpe": NaN,
+  "sortino": NaN,
+  "max_drawdown": 0.0
+ },
+ "trading": {
+  "avg_daily_turnover": 0.0,
+  "total_cost_usd": 0.0,
+  "cost_drag": 0.0,
+  "n_trades": 0,
+  "pct_days_traded": 0.0,
+  "avg_cash_weight": 1.0
+ },
+ "decision": {},
+ "vs_ew_bh_test": {
+  "mean_daily_diff_bps": -2.232617453656775,
+  "ann_diff": -0.05626195983215073,
+  "ci95_ann_diff": [
+   -0.7089395341881821,
+   0.6576111149971909
+  ],
+  "p_two_sided": 0.828
+ },
+ "n_days": 83,
+ "run": {
+  "window": "orig",
+  "agent": "b0_cash",
+  "model": null,
+  "seed": 0,
+  "temperature": 0.7,
+  "days": 83,
+  "wall_s": 0.1,
+  "parse_failures": 0
+ }
+}
