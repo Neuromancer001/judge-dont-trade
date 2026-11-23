@@ -91,7 +91,13 @@ def schema(max_w: float, cost_bps: float) -> str:
 
 def to_decision(obj: dict, universe: list[str]) -> dict:
     w, a, sig, why = {}, {}, {}, {}
+    if isinstance(obj, list):  # some replies give the decision list directly
+        obj = {"decisions": obj}
+    if not isinstance(obj, dict):
+        obj = {}
     for d in obj.get("decisions", []) or []:
+        if not isinstance(d, dict):
+            continue
         s = str(d.get("symbol", "")).upper()
         if s not in universe:
             continue

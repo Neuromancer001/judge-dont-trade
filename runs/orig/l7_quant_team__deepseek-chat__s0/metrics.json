@@ -1,0 +1,82 @@
+{
+ "net": {
+  "cum_return": 0.021822346451324748,
+  "ann_vol": 0.23248522327743448,
+  "sharpe": 0.3963408315823023,
+  "sortino": 0.5808148465319314,
+  "max_drawdown": -0.12225486938361196,
+  "excess_cum_vs_ew_bh": 0.012507268162896601,
+  "info_ratio": 0.8212312423389617
+ },
+ "gross": {
+  "cum_return": 0.025500868748607353,
+  "ann_vol": 0.23215812699736427,
+  "sharpe": 0.44358055136491414,
+  "sortino": 0.6516049792324071,
+  "max_drawdown": -0.12171482296480662
+ },
+ "trading": {
+  "avg_daily_turnover": 0.043685342169466325,
+  "total_cost_usd": 355.96582620111957,
+  "cost_drag": 0.0036785222972815974,
+  "n_trades": 175,
+  "pct_days_traded": 0.6265060240963856,
+  "avg_cash_weight": 0.046168297489599094
+ },
+ "decision": {
+  "n_signals": 1660,
+  "ic_mean": 0.02874493927125506,
+  "ic_tstat": 1.0607590838731502,
+  "ic_days": 78,
+  "hit_rate_xs": 0.5108974358974359,
+  "ic1_mean": 0.02874493927125506,
+  "ic1_t": 1.0607590838731502,
+  "icmn1_mean": 0.029304029304029304,
+  "icmn1_t": 1.105034470722629,
+  "ic5_mean": 0.07187198766146134,
+  "ic5_t": 1.3309878406628912,
+  "icmn5_mean": 0.05459803354540197,
+  "icmn5_t": 1.0505174398345467
+ },
+ "vs_ew_bh_test": {
+  "mean_daily_diff_bps": 1.42386614651686,
+  "ann_diff": 0.03588142689222487,
+  "ci95_ann_diff": [
+   -0.10377672744361927,
+   0.18234465678067047
+  ],
+  "p_two_sided": 0.6372
+ },
+ "n_days": 83,
+ "run": {
+  "window": "orig",
+  "agent": "l7_quant_team",
+  "model": "deepseek-chat",
+  "seed": 0,
+  "temperature": 0.0,
+  "agent_args": {},
+  "tag": "",
+  "days": 83,
+  "wall_s": 47.8,
+  "parse_failures": 0
+ },
+ "usage": {
+  "calls": 17,
+  "cached_calls": 2,
+  "prompt_tokens": 28228,
+  "completion_tokens": 5164,
+  "latency_s": 39.03000000000001,
+  "by_role": {
+   "researcher": {
+    "calls": 17,
+    "prompt_tokens": 28228,
+    "completion_tokens": 5164
+   }
+  },
+  "billed_prompt_tokens": 26566,
+  "billed_cache_hit_tokens": 0,
+  "billed_completion_tokens": 4630,
+  "usd": null,
+  "usd_billed": null
+ }
+}
