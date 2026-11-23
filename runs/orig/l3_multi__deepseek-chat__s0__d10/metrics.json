@@ -1,0 +1,101 @@
+{
+ "net": {
+  "cum_return": -0.021479446656535894,
+  "ann_vol": 0.07379900456408132,
+  "sharpe": -7.373193831055825,
+  "sortino": -7.944466426088861,
+  "max_drawdown": -0.02537245662031551,
+  "excess_cum_vs_ew_bh": 0.03299702837838536,
+  "info_ratio": 6.321551030407661
+ },
+ "gross": {
+  "cum_return": -0.02067258252827986,
+  "ann_vol": 0.07382183595994676,
+  "sharpe": -7.090128750158704,
+  "sortino": -7.733892599250193,
+  "max_drawdown": -0.025114063801791486
+ },
+ "trading": {
+  "avg_daily_turnover": 0.0821140179219234,
+  "total_cost_usd": 81.68413181850197,
+  "cost_drag": 0.0008068641282561294,
+  "n_trades": 19,
+  "pct_days_traded": 0.6,
+  "avg_cash_weight": 0.524988060240257
+ },
+ "decision": {
+  "n_signals": 200,
+  "ic_mean": 0.12239530121948654,
+  "ic_tstat": 0.7865019079666625,
+  "ic_days": 10,
+  "hit_rate_xs": 0.5434782608695652,
+  "ic1_mean": 0.12239530121948654,
+  "ic1_t": 0.7865019079666625,
+  "icmn1_mean": 0.03759398496240603,
+  "icmn1_t": 0.3752843856740488,
+  "ic5_mean": -0.04684286365967556,
+  "ic5_t": NaN,
+  "icmn5_mean": -0.11112781954887219,
+  "icmn5_t": NaN
+ },
+ "vs_ew_bh_test": null,
+ "n_days": 10,
+ "run": {
+  "window": "orig",
+  "agent": "l3_multi",
+  "model": "deepseek-chat",
+  "seed": 0,
+  "temperature": 0.0,
+  "agent_args": {},
+  "tag": "",
+  "days": 10,
+  "wall_s": 0.2,
+  "parse_failures": 0
+ },
+ "usage": {
+  "calls": 70,
+  "cached_calls": 70,
+  "prompt_tokens": 281412,
+  "completion_tokens": 55191,
+  "latency_s": 284.87000000000006,
+  "by_role": {
+   "analyst_news": {
+    "calls": 10,
+    "prompt_tokens": 47472,
+    "completion_tokens": 10560
+   },
+   "analyst_fundamentals": {
+    "calls": 10,
+    "prompt_tokens": 19199,
+    "completion_tokens": 11360
+   },
+   "analyst_technical": {
+    "calls": 10,
+    "prompt_tokens": 31617,
+    "completion_tokens": 12701
+   },
+   "bull": {
+    "calls": 10,
+    "prompt_tokens": 35961,
+    "completion_tokens": 4478
+   },
+   "bear": {
+    "calls": 10,
+    "prompt_tokens": 40449,
+    "completion_tokens": 4183
+   },
+   "pm": {
+    "calls": 10,
+    "prompt_tokens": 48875,
+    "completion_tokens": 10394
+   },
+   "risk": {
+    "calls": 10,
+    "prompt_tokens": 57839,
+    "completion_tokens": 1515
+   }
+  },
+  "usd": null,
+  "usd_billed": null
+ }
+}

@@ -20,7 +20,8 @@ from .metrics import all_metrics
 
 
 def run(cfg: dict, window: str, agent_name: str, model: str | None, seed: int, max_days: int | None = None,
-        tag: str = "", temperature: float = 0.0, agent_args: dict | None = None) -> Path:
+        tag: str = "", temperature: float = 0.0, agent_args: dict | None = None,
+        prefetch_workers: int = 6) -> Path:
     snap = Snapshot(Path(cfg["paths"]["snapshots"]) / window)
     days = snap.days[:max_days] if max_days else snap.days
     ex = cfg["execution"]
@@ -38,8 +39,13 @@ def run(cfg: dict, window: str, agent_name: str, model: str | None, seed: int, m
     out.mkdir(parents=True, exist_ok=True)
     meta_log = open(out / "agent_meta.jsonl", "w")
     t0 = time.time()
+    views = {d: snap.view(d, cfg["observation"]) for d in days}  # one PIT view per day (also audits prefetch)
+    if hasattr(agent, "prefetch"):
+        tp = time.time()
+        agent.prefetch([views[d] for d in days], workers=prefetch_workers)
+        print(f"[{run_id}] prefetched market stage for {len(days)} days in {time.time() - tp:.0f}s", flush=True)
     for i, day in enumerate(days):
-        view = snap.view(day, cfg["observation"])
+        view = views[day]
         prev = snap.days[snap.days.index(day) - 1] if snap.days.index(day) > 0 else None
         px = snap.tr_close.loc[prev] if prev else snap.tr_open.loc[day]
         nav = env.net.value(px)
@@ -90,9 +96,10 @@ def main():
     ap.add_argument("--tag", default="", help="suffix for the run folder, e.g. an ablation name")
     ap.add_argument("--agent-args", default="{}", help='JSON kwargs for the agent, e.g. \'{"gate": false}\'')
     ap.add_argument("--config", default=None)
+    ap.add_argument("--prefetch-workers", type=int, default=6, help="parallel days for agents with a market stage (L3)")
     a = ap.parse_args()
     run(load_config(a.config), a.window, a.agent, a.model, a.seed, a.max_days, a.tag, a.temperature,
-        json.loads(a.agent_args))
+        json.loads(a.agent_args), a.prefetch_workers)
 
 
 if __name__ == "__main__":

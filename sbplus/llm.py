@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import threading
 import time
 from pathlib import Path
 
@@ -29,6 +30,7 @@ class LLM:
         self.usage = {"calls": 0, "cached_calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
                       "latency_s": 0.0, "by_role": {}}
         self.log: list[dict] = []
+        self._lock = threading.Lock()  # chat() may be called from several threads (parallel agent stages)
 
     def _key(self, messages, max_tokens, tools=None) -> str:
         blob = json.dumps([self.model, messages, self.temperature, max_tokens, self.sample_id, tools],
@@ -66,8 +68,15 @@ class LLM:
                 "finish_reason": resp.choices[0].finish_reason,
             }
             fp.parent.mkdir(exist_ok=True)
-            fp.write_text(json.dumps(out, ensure_ascii=False))
+            tmp = fp.with_suffix(f".{threading.get_ident()}.tmp")
+            tmp.write_text(json.dumps(out, ensure_ascii=False))
+            os.replace(tmp, fp)  # atomic: concurrent writers never leave a half-written cache file
             out["cached"] = False
+        with self._lock:
+            self._account(out, role, k, meta)
+        return out
+
+    def _account(self, out: dict, role: str, k: str, meta: dict | None) -> None:
         u = self.usage
         u["calls"] += 1
         u["cached_calls"] += int(out["cached"])
@@ -85,7 +94,6 @@ class LLM:
         r["completion_tokens"] += out["usage"]["completion_tokens"]
         self.log.append({"role": role, "key": k, "cached": out["cached"], **(meta or {}),
                          "usage": out["usage"], "finish_reason": out.get("finish_reason")})
-        return out
 
     def cost_usd(self, billed: bool = False) -> float | None:
         """Cost of the framework's tokens. Cache hits priced at `price_in_cache_hit` if configured."""

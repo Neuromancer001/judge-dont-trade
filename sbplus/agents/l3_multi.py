@@ -14,6 +14,7 @@ Prompt layout is prefix-cache friendly: the committee calls (4-7) share the pref
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 
 from ..llm import json_items, parse_json
 from .baselines import Agent
@@ -55,6 +56,7 @@ class MultiAgent(Agent):
         self.llm, self.max_w, self.cost, self.hist_n = llm, max_weight, cost_bps, history_days
         self.history: list[str] = []
         self.failures = 0
+        self._pre: dict[str, tuple] = {}  # date -> (reports, ctx) from prefetch
 
     def _call(self, role: str, user: str, day: str) -> str:
         out = self.llm.chat([{"role": "system", "content": SHARED_SYSTEM}, {"role": "user", "content": user}],
@@ -73,21 +75,43 @@ class MultiAgent(Agent):
         return {"fundamentals": json.dumps(fund), "technical": json.dumps(tech),
                 "news": "\n".join(f"### {s}\n" + "\n".join(f"- {x}" for x in v) for s, v in news.items())}
 
-    def act(self, view, portfolio):
+    # ------------------------------------------------------------------ market stage (no portfolio input)
+    def _market_stage(self, view) -> tuple[dict, str]:
+        """Analysts (in parallel) -> bull -> bear. Depends only on the day's market data, so it can be
+        computed for many days concurrently (see prefetch). Prompts are identical to the sequential version."""
         d = view.asof
         data = self._inputs(view)
-        reports = {}
-        for role, desc in ANALYST_ROLES.items():
+
+        def analyst(role: str):
+            desc = ANALYST_ROLES[role]
             txt = self._call(f"analyst_{role}",
                              f"# Trading day {d}\n## {role.title()} data (as of the previous close)\n\n{data[role]}\n\n---\n"
                              f"## Your role\n{desc}\n\n## Output\n{ANALYST_SCHEMA}", d)
-            reports[role] = json_items(parse_json(txt), "reports")
+            return role, json_items(parse_json(txt), "reports")
+
+        with ThreadPoolExecutor(max_workers=len(ANALYST_ROLES)) as ex:
+            done = dict(ex.map(analyst, list(ANALYST_ROLES)))
+        reports = {role: done[role] for role in ANALYST_ROLES}  # fixed order -> identical prompt text
 
         ctx = f"# Trading day {d}\n## Analyst reports\n{json.dumps(reports, ensure_ascii=False)}\n\n"
         bull = self._call("bull", f"{ctx}---\n## Your role\n{BULL}", d)
         ctx += f"## Bull researcher\n{bull}\n\n"
         bear = self._call("bear", f"{ctx}---\n## Your role\n{BEAR}", d)
         ctx += f"## Bear researcher\n{bear}\n\n"
+        return reports, ctx
+
+    def prefetch(self, views: list, workers: int = 6) -> None:
+        """Run the market stage for all days concurrently before the sequential portfolio stage."""
+        def one(v):
+            return v.asof, self._market_stage(v)
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            for d, res in ex.map(one, views):
+                self._pre[d] = res
+
+    # ------------------------------------------------------------------ portfolio stage (sequential)
+    def act(self, view, portfolio):
+        d = view.asof
+        reports, ctx = self._pre.pop(d) if d in self._pre else self._market_stage(view)
 
         hist = "\n".join(self.history[-self.hist_n:]) or "(none yet)"
         pf_block = f"## Your portfolio\n{render_portfolio(portfolio)}\n\nRecent decisions:\n{hist}\n\n"
