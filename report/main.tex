@@ -38,7 +38,7 @@ A recent survey conjectures that coordination design matters more than model sca
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.72\textwidth]{figures/design_space.pdf}
-  \caption{The architecture design space we study: the LLM's role (columns) $\times$ how agents are coordinated (rows). Red: LLM sets trades; green: the robust configuration.}
+  \caption{The architecture design space we study: the LLM's role (columns; orange = trader, blue = analyst, aqua = researcher, used consistently in all figures) $\times$ how agents are coordinated (rows). Role illustrations were generated with Codex.}
   \label{fig:design}
 \end{figure*}
 
@@ -57,11 +57,24 @@ A recent survey conjectures that coordination design matters more than model sca
 
 \paragraph{Sources and point-in-time construction.} Prices (OHLCV and total-return adjustment factors) come from Yahoo Finance; we cross-checked closes against StockBench's Polygon data (identical for 19/20 stocks; HON differs by a constant 1.17\% because Yahoo retroactively adjusted for an October 2025 spin-off---a reason to freeze snapshots). Fundamentals come from SEC EDGAR XBRL filings and are cut off by \emph{filing date}: TTM EPS, P/E, revenue growth, net margin and market cap use only filings dated before the decision day (Q4 is derived from the 10-K). News comes from StockBench's Finnhub cache (development window, 3,746 items) and from the Finnhub API (held-out window, 32,142 items), restricted to items published before the decision day. We precompute 250 trading days of point-in-time fundamentals before each window for agents that research on past data. Every snapshot is frozen and versioned.
 
-\paragraph{Problems in the original StockBench data.} Its cached fundamentals are a single snapshot reused on every day (AAPL's P/E is identical on 119 of 120 days) and include quarterly filings published \emph{after} the evaluation window, a look-ahead leak; dividend yields are mis-scaled (AAPL: 41.2); and only 14 days of the SPY benchmark are cached, so its SPY-relative metrics are computed on as few as four days.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/leak_pe.pdf}
+  \caption{AAPL P/E seen by agents. StockBench reuses one cached snapshot every day; \sbplus recomputes it from filings dated before each decision day (the May 2 10-Q enters on May 5).}
+  \label{fig:leak}
+\end{figure}
+
+\paragraph{Problems in the original StockBench data.} Its cached fundamentals are a single snapshot reused on every day (AAPL's P/E is identical on 119 of 120 days; Figure~\ref{fig:leak}) and include quarterly filings published \emph{after} the evaluation window, a look-ahead leak; dividend yields are mis-scaled (AAPL: 41.2); and only 14 days of the SPY benchmark are cached, so its SPY-relative metrics are computed on as few as four days.
 
 \section{Method}
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.9\textwidth]{figures/pipeline.pdf}
+  \caption{\sbplus pipeline and protocol. All architectures share the snapshot, point-in-time view, executor and evaluation; designs are iterated on the development window and frozen before a single run on the held-out window.}
+  \label{fig:pipeline}
+\end{figure*}
 \subsection{Environment}
-On decision day $t$ an agent observes only data stamped before $t$ (prices through the close of $t{-}1$, news published and filings filed before $t$), enforced by a point-in-time view that asserts every returned timestamp; the latest timestamp seen is logged each day and unit-tested. Trades execute at the open of $t$ at 10\,bps per side and positions are marked at the close using total-return prices. The action is a target weight per stock in $[0, 0.2]$ with total weight $\le 1$; weights refer to post-cost value and buys are scaled down rather than borrowing. An audit script replays every run and checks execution prices, target weights and leverage.
+On decision day $t$ an agent observes only data stamped before $t$ (prices through the close of $t{-}1$, news published and filings filed before $t$), enforced by a point-in-time view (Figure~\ref{fig:pipeline}) that asserts every returned timestamp; the latest timestamp seen is logged each day and unit-tested. Trades execute at the open of $t$ at 10\,bps per side and positions are marked at the close using total-return prices. The action is a target weight per stock in $[0, 0.2]$ with total weight $\le 1$; weights refer to post-cost value and buys are scaled down rather than borrowing. An audit script replays every run and checks execution prices, target weights and leverage.
 
 \subsection{Architectures}
 All LLM agents share one system prompt and the same observation renderer, and output a per-stock score of \emph{5-day performance relative to the equal-weight universe} that we use for signal evaluation.
@@ -116,7 +129,13 @@ Trader-style architectures (L1--L3) have \icf indistinguishable from zero in bot
 \end{figure}
 
 \subsection{Judge, don't trade: fundamentals-only analyst}
-The analyst-plus-rules agent restricted to fundamentals (L4-F) is the only LLM configuration that beats EW in both windows: $+2.6\%$ and $+3.3\%$ with daily turnover of 0.03. Pooling both windows, its \icf is $0.080$ (95\% CI $[0.009,0.152]$, $t{=}2.21$) and \ict is $0.174$ ($[0.043,0.306]$, $t{=}2.59$); its signal grows with horizon in both windows (Figure~\ref{fig:ic}), the signature of a slow fundamental signal. Market-neutrally it ranks first in six of seven settings, reaching Sharpe 2.7 with 20-day rebalancing ($p{=}0.019$; Figure~\ref{fig:ls}). Three controls address leakage: the held-out window post-dates the model; replacing tickers by random codes and keeping only ratios leaves the signal unchanged (\icf $0.055\rightarrow0.058$); and the configuration was frozen before the held-out run. Table~\ref{tab:crossmodel} shows the result replicates with Qwen3.5-Flash ($+1.2\%$/$+3.2\%$, pooled \ict $0.146$, long-short Sharpe 2.39, $p{=}0.045$), and that rule-based execution makes behaviour model-invariant (turnover 0.029 vs.\ 0.034). The signal is, however, close to a sensible factor model: it correlates 0.75/0.61/0.41 with revenue growth, margin and value, and its increment over our growth+quality+value blend is positive but not significant ($t{\approx}1.4$).
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/cum_excess.pdf}
+  \caption{Cumulative excess return over equal weight through each window. The fundamentals-only analyst (blue) is the only configuration ahead in both windows and with both models; trader architectures (orange) and the quant team (aqua) end behind in the held-out window. DeepSeek's L3 profits from holding cash during the April 2025 tariff shock, then gives it back.}
+  \label{fig:cum}
+\end{figure*}
+The analyst-plus-rules agent restricted to fundamentals (L4-F) is the only LLM configuration that beats EW in both windows: $+2.6\%$ and $+3.3\%$ with daily turnover of 0.03 (Figure~\ref{fig:cum}). Pooling both windows, its \icf is $0.080$ (95\% CI $[0.009,0.152]$, $t{=}2.21$) and \ict is $0.174$ ($[0.043,0.306]$, $t{=}2.59$); its signal grows with horizon in both windows (Figure~\ref{fig:ic}), the signature of a slow fundamental signal. Market-neutrally it ranks first in six of seven settings, reaching Sharpe 2.7 with 20-day rebalancing ($p{=}0.019$; Figure~\ref{fig:ls}). Three controls address leakage: the held-out window post-dates the model; replacing tickers by random codes and keeping only ratios leaves the signal unchanged (\icf $0.055\rightarrow0.058$); and the configuration was frozen before the held-out run. Table~\ref{tab:crossmodel} shows the result replicates with Qwen3.5-Flash ($+1.2\%$/$+3.2\%$, pooled \ict $0.146$, long-short Sharpe 2.39, $p{=}0.045$), and that rule-based execution makes behaviour model-invariant (turnover 0.029 vs.\ 0.034). The signal is, however, close to a sensible factor model: it correlates 0.75/0.61/0.41 with revenue growth, margin and value, and its increment over our growth+quality+value blend is positive but not significant ($t{\approx}1.4$).
 
 \begin{figure*}[t]
   \centering
@@ -143,7 +162,16 @@ Giving the same L4 agent prices and news in addition to fundamentals lowers exce
 \end{figure*}
 
 \subsection{Adaptive architectures overfit; coordination by evidence beats debate}
-The most adaptive designs did best in development and worst out of sample. The L7 quant team generated 70 factor proposals, accepted 6 and retired 2, converging to earnings-yield, margin and turnover factors ($+1.3\%$, \icf $0.072$ in development) but lost $-2.2\%$ held-out (\icf $-0.043$) as those factors decayed; without its reviewer it accepted everything, quadrupled turnover and had no signal. The L5 strategist wrote the same defensive strategy for 13 consecutive weeks (anchoring) and lost $-1.5\%$ held-out; without walk-forward evidence it churned (turnover 0.18, $-2.3\%$). L5 and L7 are nevertheless 25--100$\times$ cheaper than L1--L3 and fully auditable. Coordination matters, but by evidence rather than argument: the L6 track-record ensemble learned online to trust the fundamentals specialist and had consistent \icf (0.048/0.049), whereas equal weighting of the same specialists had lower IC and 2--2.5$\times$ the turnover ($-6.3\%$ held-out), and debate-based L3 had none.
+The most adaptive designs did best in development and worst out of sample. The L7 quant team generated 70 factor proposals, accepted 6 and retired 2 (Appendix Figure~\ref{fig:l7}), converging to earnings-yield, margin and turnover factors ($+1.3\%$, \icf $0.072$ in development) but lost $-2.2\%$ held-out (\icf $-0.043$) as those factors decayed; without its reviewer it accepted everything, quadrupled turnover and had no signal. The L5 strategist wrote the same defensive strategy for 13 consecutive weeks (anchoring) and lost $-1.5\%$ held-out; without walk-forward evidence it churned (turnover 0.18, $-2.3\%$). L5 and L7 are nevertheless 25--100$\times$ cheaper than L1--L3 and fully auditable; across all designs, spending more tokens did not buy more skill (Figure~\ref{fig:costskill}). Coordination matters, but by evidence rather than argument: the L6 track-record ensemble learned online to trust the fundamentals specialist and had consistent \icf (0.048/0.049), whereas equal weighting of the same specialists had lower IC and 2--2.5$\times$ the turnover ($-6.3\%$ held-out), and debate-based L3 had none.
+
+
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/cost_skill.pdf}
+  \caption{Cost vs.\ skill (DeepSeek). Tokens per held-out run against pooled 20-day IC; bubble area is daily turnover. More LLM calls do not buy more skill.}
+  \label{fig:costskill}
+\end{figure}
 
 
 
@@ -174,6 +202,13 @@ Both members designed the study, discussed results, and edited the full report.
 \paragraph{Prompts.} All agents share a system prompt stating the universe, long-only constraint, decision timing and that only information before the decision day is known; role instructions and output schemas follow the day-level data block. Scores are parsed from JSON with repair and tolerance for malformed items.
 \paragraph{Executor.} $w_i = \tfrac{E}{N}\,(1 + \tau s_i)$ with exposure $E{=}0.95$, tilt $\tau{=}1$, ranks mapped to $s_i\in[-1,1]$, cap 0.2, renormalisation, and a 1\,pp no-trade band.
 \paragraph{L7 factor language.} Fields: OHLCV, daily total return, dollar volume, EPS, P/E, revenue growth, margin, dividend yield, market cap, days since filing. Operators: rank, z-score, demean, trailing mean/std/sum/max/min/rank, delay, delta, pct\_change (windows $\le$120), abs, log, sign, min, max and arithmetic. Formulas are parsed into an AST and evaluated over a whitelist; no code is executed.
+\begin{figure*}[h]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/l7_journal.pdf}
+  \caption{L7 quant-team research journal: per weekly review, proposals accepted (aqua), rejected by the reviewer (gray) and retired factors (orange); the line is the active factor library.}
+  \label{fig:l7}
+\end{figure*}
+
 \paragraph{Reproducibility.} Frozen data snapshots, configurations, cached LLM responses and all analysis scripts (\texttt{sbplus/}, \texttt{analysis/}) are in our repository; a replay of any run from cache reproduces it exactly.
 
 \end{document}
