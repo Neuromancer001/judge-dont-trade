@@ -8,3 +8,8 @@ stockbench/storage/logs/
 .env
 data/*.log
 runs/**/*.log
+report/*.aux
+report/*.log
+report/*.bbl
+report/*.blg
+report/*.out

@@ -1,0 +1,179 @@
+\documentclass[11pt]{article}
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{multirow}
+\usepackage{xspace}
+
+\newcommand{\sbplus}{StockBench+\xspace}
+\newcommand{\icf}{IC$_5$\xspace}
+\newcommand{\ict}{IC$_{20}$\xspace}
+
+\title{Judge, Don't Trade: A Leakage-Aware Study of\\LLM Agent Architectures for Stock Trading}
+
+\author{Team Member 1 \\ Carnegie Mellon University \\ \texttt{andrewid1@andrew.cmu.edu} \And
+        Team Member 2 \\ Carnegie Mellon University \\ \texttt{andrewid2@andrew.cmu.edu}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+LLM trading agents are increasingly built as elaborate multi-agent systems, yet it is unclear which design choices matter, and existing benchmarks evaluate them with a single short backtest. Holding the LLM fixed, we compare seven agent architectures---varying the LLM's \emph{role} (trader, analyst, strategist, quant researcher) and how agents are \emph{coordinated} (none, debate, evidence-weighting)---on \sbplus, a leakage-aware rebuild of StockBench with point-in-time SEC fundamentals, transaction costs, a held-out window after the models' release, signal-level metrics and market-neutral evaluation. We find that (i) StockBench's original protocol leaks future fundamentals and lacks the statistical power to rank agents (a random agent beats buy-and-hold in 3/3 seeds); (ii) when the LLM sets trades directly, architecture and model jointly determine \emph{behaviour}---cash hoarding or 36--45\% daily turnover---but not predictive skill, which is indistinguishable from zero; (iii) the only robust configuration is an LLM that judges \emph{fundamentals only} while deterministic rules execute: it beats equal weight in both windows for two model families (DeepSeek V4-Flash and Qwen3.5-Flash), with pooled 20-day rank IC $0.174$ ($t{=}2.59$) and a significant market-neutral Sharpe ratio (2.7, $p{=}0.019$), surviving ticker anonymisation; (iv) adding prices and news destroys this signal in 4/4 model$\times$window comparisons, and the most adaptive architectures (self-evolving quant team, weekly strategist) overfit the development window. Our results argue that LLMs should judge, not trade.
+\end{abstract}
+
+\section{Introduction}
+Large language models are now routinely deployed as autonomous trading agents. Recent systems wrap the model in increasingly elaborate scaffolds: tool use \citep{yao2023react}, layered memory \citep{yu2023finmem}, and teams of analysts, researchers who debate, and risk managers \citep{xiao2024tradingagents}. Benchmarks such as StockBench \citep{chen2025stockbench} and InvestorBench \citep{li2024investorbench} evaluate such agents by backtesting a few months of daily decisions and reporting cumulative return and Sortino ratio. Their headline finding---that most LLM agents fail to beat buy-and-hold---raises two questions that motivate this project: \emph{does the agent architecture matter at all}, and \emph{can these benchmarks tell}?
+
+A recent survey conjectures that coordination design matters more than model scale (the ``Coordination Primacy Hypothesis'') but notes that it has never been tested under controlled conditions \citep{nguyen2026reliable}; live arenas report that frameworks show distinct behavioural patterns while backbones matter less \citep{ama2025}, and leakage studies show that reported profits often vanish after the training cutoff \citep{li2025profitmirage,glasserman2023lookahead}. We therefore hold the LLM, data, environment and evaluation fixed and vary only the architecture, along two axes (Figure~\ref{fig:design}): the \emph{role} the LLM plays and how multiple agents are \emph{coordinated}.
+
+\paragraph{Contributions.} (1) \sbplus, a leakage-aware evaluation protocol and open implementation: we show StockBench's fundamentals are a static snapshot containing filings published after the decision date, and that its single-window, portfolio-level evaluation cannot rank agents; we add point-in-time data, costs, a held-out window after model release, signal-level and market-neutral metrics, and leakage audits. (2) A controlled comparison of seven architectures across two model families and two market regimes. (3) Three findings: LLM traders differ in behaviour but not skill; an LLM that \emph{judges fundamentals} under rule-based execution is the only robust configuration; and more information and more adaptivity hurt out of sample.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figures/design_space.pdf}
+  \caption{The architecture design space we study: the LLM's role (columns) $\times$ how agents are coordinated (rows). Red: LLM sets trades; green: the robust configuration.}
+  \label{fig:design}
+\end{figure*}
+
+\section{Related Work}
+\paragraph{LLM trading agents.} FinMem adds layered memory and character design \citep{yu2023finmem}; TradingAgents simulates a trading firm with specialised analysts, bull/bear researchers, a trader and risk management \citep{xiao2024tradingagents}. These works report results on their own data, windows and metrics, so their designs have not been compared head-to-head; our L3 re-implements the TradingAgents pipeline inside a common harness.
+
+\paragraph{Trading benchmarks.} StockBench \citep{chen2025stockbench} backtests daily decisions on 20 DJIA stocks over March--June 2025 and finds that most agents fail to outperform buy-and-hold; InvestorBench \citep{li2024investorbench} covers several asset classes. Live benchmarks avoid leakage by trading in real time \citep{deepfund2025,livetradebench2025,ama2025}; DeepFund reports net losses for frontier models, and Agent Market Arena reports that frameworks show more distinct behaviour than backbones. Live evaluation, however, is not reproducible and has the same low statistical power as short backtests.
+
+\paragraph{Leakage and look-ahead bias.} \citet{glasserman2023lookahead} show that GPT sentiment signals partly reflect memorised outcomes and propose entity anonymisation; Profit Mirage reports that TradingAgents' Sharpe ratio decays by 55.7\% after the training cutoff \citep{li2025profitmirage}; Look-Ahead-Bench measures alpha decay of point-in-time models \citep{benhenda2026lookahead}. We use both remedies---a window after model release and anonymisation---and add point-in-time fundamentals.
+
+\paragraph{LLMs for financial prediction and quant research.} LLM headline sentiment predicts next-day returns \citep{lopezlira2023chatgpt}, and LLMs reading anonymised financial statements were reported to predict earnings direction \citep{kim2024fsa} (now withdrawn pending review). A separate line uses LLMs as quantitative researchers that mine alpha factors with regularised exploration \citep{alphaagent2025}, research--development loops \citep{rdagentq2025} or evolution \citep{quantaalpha2026,quantevolve2025}; our L7 is a compact instance of this paradigm evaluated on a held-out window.
+
+\section{Data}
+\label{sec:data}
+\paragraph{Universe and windows.} Following StockBench we use the same 20 large-cap DJIA stocks and a \$100k long-only portfolio. We evaluate on two windows: a \textbf{development window} (2025-03-03 to 2025-06-30, 83 trading days, StockBench's period, including the April 2025 tariff crash and rebound) used for all design iterations, and a \textbf{held-out window} (2026-07-01 to 2026-10-30, 86 trading days, a calm bull market) that was run only after all configurations were frozen. Both models were released before the held-out window (DeepSeek V4: April 2026; Qwen3.5: February 2026), so it cannot be memorised.
+
+\paragraph{Sources and point-in-time construction.} Prices (OHLCV and total-return adjustment factors) come from Yahoo Finance; we cross-checked closes against StockBench's Polygon data (identical for 19/20 stocks; HON differs by a constant 1.17\% because Yahoo retroactively adjusted for an October 2025 spin-off---a reason to freeze snapshots). Fundamentals come from SEC EDGAR XBRL filings and are cut off by \emph{filing date}: TTM EPS, P/E, revenue growth, net margin and market cap use only filings dated before the decision day (Q4 is derived from the 10-K). News comes from StockBench's Finnhub cache (development window, 3,746 items) and from the Finnhub API (held-out window, 32,142 items), restricted to items published before the decision day. We precompute 250 trading days of point-in-time fundamentals before each window for agents that research on past data. Every snapshot is frozen and versioned.
+
+\paragraph{Problems in the original StockBench data.} Its cached fundamentals are a single snapshot reused on every day (AAPL's P/E is identical on 119 of 120 days) and include quarterly filings published \emph{after} the evaluation window, a look-ahead leak; dividend yields are mis-scaled (AAPL: 41.2); and only 14 days of the SPY benchmark are cached, so its SPY-relative metrics are computed on as few as four days.
+
+\section{Method}
+\subsection{Environment}
+On decision day $t$ an agent observes only data stamped before $t$ (prices through the close of $t{-}1$, news published and filings filed before $t$), enforced by a point-in-time view that asserts every returned timestamp; the latest timestamp seen is logged each day and unit-tested. Trades execute at the open of $t$ at 10\,bps per side and positions are marked at the close using total-return prices. The action is a target weight per stock in $[0, 0.2]$ with total weight $\le 1$; weights refer to post-cost value and buys are scaled down rather than borrowing. An audit script replays every run and checks execution prices, target weights and leverage.
+
+\subsection{Architectures}
+All LLM agents share one system prompt and the same observation renderer, and output a per-stock score of \emph{5-day performance relative to the equal-weight universe} that we use for signal evaluation.
+\textbf{L1 single-call}: one call sees all data and outputs actions and target weights.
+\textbf{L2 ReAct}: starts from a one-line summary per stock and calls tools (price details, fundamentals, news) before submitting decisions \citep{yao2023react}.
+\textbf{L3 multi-agent}: TradingAgents-style fundamentals, news and technical analysts, a bull and a bear researcher, a portfolio manager and a risk manager (7 calls/day) \citep{xiao2024tradingagents}.
+\textbf{L4 analyst + rules}: the LLM only outputs $P(\text{outperform in 5 days})$ and a confidence; a deterministic executor ranks scores and tilts around equal weight ($w_i \propto 1 + s_i$, 95\% exposure, 1\,pp no-trade band). \textbf{L4-F} is the same agent shown \emph{only fundamentals}.
+\textbf{L5 strategist}: weekly, the LLM reads walk-forward evidence (past IC of 14 point-in-time features and of its current strategy) and writes an executable strategy (feature weights, tilt, exposure).
+\textbf{L6 track-record ensemble}: fundamentals, news and price specialists score independently; a coordinator weights each by its own realised, shrunk out-of-sample IC (no debate).
+\textbf{L7 quant team}: weekly, an LLM researcher proposes factor formulas in a safe expression language; code backtests them on past data split into train/validation; an AlphaAgent-style reviewer accepts a factor only if its stated direction holds in training ($t\ge1$), has not reversed in validation, is not redundant ($|\rho|<0.7$) and is simple; accepted factors are combined by validation $t$-statistic and executed with the L4 rules \citep{alphaagent2025}.
+Baselines: equal-weight buy-and-hold (EW), 20-day momentum, random, and non-LLM factor tilts (value; and a growth+quality+value blend) using exactly the L4 executor.
+
+\subsection{Models and budget}
+Main model: DeepSeek V4-Flash (\texttt{deepseek-chat}, non-thinking); second family: Qwen3.5-Flash (pinned snapshot \texttt{2026-02-23}, non-thinking). Temperature 0 and one run per configuration; all responses are cached by content hash so every run replays exactly. Prompts place the shared day-level market block first, so repeated calls on the same day hit provider prefix caches (93--96\% for L1/L4). Token cost per 86-day run ranges from 0.03M (L5, L7) to 3.0M (L3).
+
+\subsection{Evaluation}
+\textbf{Portfolio}: cumulative excess return over EW buy-and-hold, Sharpe, drawdown, turnover, cash, cost drag; a stationary block bootstrap \citep{politis1994stationary} tests daily excess returns. \textbf{Signal}: the daily cross-sectional Spearman IC between scores and open-to-open returns over $h\in\{1,5,10,20\}$ days in excess of the universe mean (t-statistics use an effective sample of $n/h$), plus a momentum-neutral IC after regressing scores on past 1- and 5-day returns. \textbf{Market-neutral}: an offline long-short portfolio built from each run's saved scores with identical rules (100\% long/100\% short, rank-weighted, 10\,bps costs, 50\,bps/yr borrow), under seven rebalancing/cost settings, all reported. Windows are pooled for significance.
+
+\section{Results}
+\begin{table*}[t]
+\centering\small
+\input{tables/main_results.tex}
+\caption{All architectures with DeepSeek V4-Flash. Excess return vs.\ equal-weight buy-and-hold; \icf: mean daily rank IC vs.\ 5-day relative returns; turnover, cash and tokens are held-out values. No configuration's excess return is significant on its own (all stationary-bootstrap $p>0.1$).}
+\label{tab:main}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.75\textwidth]{figures/excess_by_framework.pdf}
+  \caption{Excess return over equal weight in the development and held-out windows (DeepSeek V4-Flash).}
+  \label{fig:excess}
+\end{figure*}
+
+\subsection{Short backtests cannot rank agents}
+A random agent beat EW buy-and-hold in all three development-window seeds (+1.4\% to +3.5\%), and the same L1 agent sampled at temperature 0.7 ranged from $-2.8\%$ to $+2.1\%$ excess across seeds. Given the observed tracking errors, an 83-day window needs 13--20\% excess return to reach $p<0.05$. Table~\ref{tab:main} and Figure~\ref{fig:excess} confirm that no architecture is significant on portfolio returns alone, which is why we rely on signal-level and market-neutral evaluation below.
+
+\subsection{LLM traders: behaviour without skill}
+Trader-style architectures (L1--L3) have \icf indistinguishable from zero in both windows; after removing the part of their scores explained by past 1- and 5-day returns, their \icf lies in $[-0.044, 0.009]$ with $|t|<0.8$ in every window. Their 1-day IC even flips sign between windows ($+0.03$ to $+0.065$ in development, $-0.03$ to $-0.04$ held-out; Figure~\ref{fig:ic}): they track whatever short-term price pattern prevails. Behaviour, in contrast, differs dramatically (Figure~\ref{fig:behaviour}): L2 turns over 20\% of the book per day; DeepSeek's L3 holds 42--46\% cash, which halved drawdown in the development crash but cost $-2.4\%$ in the held-out bull market, as we had predicted before running it. Crucially, behaviour is not a property of the architecture alone: the \emph{same} L3 with Qwen holds only 7--8\% cash but turns over 36--45\% of the portfolio daily, losing 3--4\% to costs ($-3.6\%$/$-6.5\%$ excess), and Qwen's L1 turns over 3--4$\times$ more than DeepSeek's ($-8.1\%$/$-3.5\%$). L3 is also the most expensive design (about 3M tokens per run).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\columnwidth]{figures/behaviour.pdf}
+  \caption{Behaviour of the same architectures under two LLMs (both windows). When the LLM trades directly (L1, L3), behaviour depends on the model; under rule-based execution (L4-F) it does not.}
+  \label{fig:behaviour}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/longshort_heatmap.pdf}
+  \caption{Market-neutral long-short Sharpe ratio (both windows pooled, DeepSeek) across rebalancing and cost settings. Daily rebalancing destroys slow signals.}
+  \label{fig:ls}
+\end{figure}
+
+\subsection{Judge, don't trade: fundamentals-only analyst}
+The analyst-plus-rules agent restricted to fundamentals (L4-F) is the only LLM configuration that beats EW in both windows: $+2.6\%$ and $+3.3\%$ with daily turnover of 0.03. Pooling both windows, its \icf is $0.080$ (95\% CI $[0.009,0.152]$, $t{=}2.21$) and \ict is $0.174$ ($[0.043,0.306]$, $t{=}2.59$); its signal grows with horizon in both windows (Figure~\ref{fig:ic}), the signature of a slow fundamental signal. Market-neutrally it ranks first in six of seven settings, reaching Sharpe 2.7 with 20-day rebalancing ($p{=}0.019$; Figure~\ref{fig:ls}). Three controls address leakage: the held-out window post-dates the model; replacing tickers by random codes and keeping only ratios leaves the signal unchanged (\icf $0.055\rightarrow0.058$); and the configuration was frozen before the held-out run. Table~\ref{tab:crossmodel} shows the result replicates with Qwen3.5-Flash ($+1.2\%$/$+3.2\%$, pooled \ict $0.146$, long-short Sharpe 2.39, $p{=}0.045$), and that rule-based execution makes behaviour model-invariant (turnover 0.029 vs.\ 0.034). The signal is, however, close to a sensible factor model: it correlates 0.75/0.61/0.41 with revenue growth, margin and value, and its increment over our growth+quality+value blend is positive but not significant ($t{\approx}1.4$).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/ic_decay.pdf}
+  \caption{Signal decay: mean rank IC vs.\ horizon. Fundamentals-only LLM signals strengthen with horizon in both windows and both models; trader signals are short-lived and flip sign between windows.}
+  \label{fig:ic}
+\end{figure*}
+
+\begin{table*}[t]
+\centering\small
+\input{tables/cross_model.tex}
+\caption{Cross-model replication. \ict pooled over both windows with $t$-statistic; long-short: rank-weighted market-neutral portfolio rebalanced every 20 days, bootstrap $p$. Turnover is held-out.}
+\label{tab:crossmodel}
+\end{table*}
+
+\subsection{Less is more}
+Giving the same L4 agent prices and news in addition to fundamentals lowers excess return in all four model$\times$window comparisons (three turn negative), collapses \ict from 0.09--0.20 to about zero, and triples turnover (Figure~\ref{fig:info}). In the development window, price-only and news-only analysts have \icf of $-0.005$ and $-0.021$. When an event-driven variant let the LLM triage news, its views on non-earnings news events were \emph{anti}-predictive (pooled $\rho=-0.077$, significant), consistent with over-reaction.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/info_ablation.pdf}
+  \caption{Information ablation for the L4 analyst under two models (DS = DeepSeek) and two windows (test = held-out).}
+  \label{fig:info}
+\end{figure*}
+
+\subsection{Adaptive architectures overfit; coordination by evidence beats debate}
+The most adaptive designs did best in development and worst out of sample. The L7 quant team generated 70 factor proposals, accepted 6 and retired 2, converging to earnings-yield, margin and turnover factors ($+1.3\%$, \icf $0.072$ in development) but lost $-2.2\%$ held-out (\icf $-0.043$) as those factors decayed; without its reviewer it accepted everything, quadrupled turnover and had no signal. The L5 strategist wrote the same defensive strategy for 13 consecutive weeks (anchoring) and lost $-1.5\%$ held-out; without walk-forward evidence it churned (turnover 0.18, $-2.3\%$). L5 and L7 are nevertheless 25--100$\times$ cheaper than L1--L3 and fully auditable. Coordination matters, but by evidence rather than argument: the L6 track-record ensemble learned online to trust the fundamentals specialist and had consistent \icf (0.048/0.049), whereas equal weighting of the same specialists had lower IC and 2--2.5$\times$ the turnover ($-6.3\%$ held-out), and debate-based L3 had none.
+
+
+
+\section{Discussion}
+Our results answer the architecture question in a specific way. When the LLM is the trader, architecture changes \emph{how} it fails---churning, hoarding cash, chasing the last week's moves---and the failure mode depends on the model, which makes such agents hard to reason about and to deploy. Scaffolding that adds information (tools, news) or deliberation (debate, risk review) does not add skill; the strongest evidence of this is the information ablation, where more context consistently hurt. Where LLMs do help is as judges of slow, structured information, with execution delegated to transparent rules that control turnover and isolate model idiosyncrasies. This also refines the Coordination Primacy Hypothesis \citep{nguyen2026reliable}: coordination does matter, but coordination by out-of-sample evidence (L6) outperformed coordination by debate (L3).
+
+Two results temper the positive finding. First, the LLM's fundamentals signal is close to a growth+quality+value blend, so most of its value may be that it reliably produces a sensible factor ranking rather than private insight. Second, the adaptive designs that most resemble human research (L5, L7) were the most prone to fitting the development regime; their research loops need stronger regularisation against regime change, not more autonomy. Methodologically, signal-level metrics and market-neutral portfolios separated architectures that portfolio returns could not, and a held-out window after model release plus anonymisation were essential to rule out memorisation.
+
+\section{Conclusion and Future Work}
+Holding the model fixed, LLM agent architectures for stock trading mainly change behaviour and cost, not predictive skill, and short single-window backtests cannot tell them apart. An LLM that judges fundamentals while rules trade is the only configuration that held up out of sample, across two model families. Future work: larger universes (power grows with $\sqrt{N}$ stocks), longer and more windows, earnings-event studies where news may carry information, regime-aware research loops for strategist and quant-team agents, and native short-selling for trader agents.
+
+\section*{Limitations}
+Our universe is 20 large-cap stocks and our evidence covers two four-month windows (169 trading days), so most portfolio-level differences are not significant; we therefore emphasise signal-level and pooled tests. Each configuration was run once at temperature 0; seed variance at temperature $>0$ is large. We test two model families (DeepSeek V4-Flash, Qwen3.5-Flash), both non-thinking. The development window may be inside the models' training data (mitigated by the held-out window and anonymisation). The factor baselines were defined after inspecting development results, though they also replicate held-out. Long-short results are constructed offline from saved scores, not by agents that short natively. News coverage differs between windows. Many design iterations were made on the development window; only the frozen configurations were run on the held-out window.
+
+\section*{Ethical Considerations}
+This is a research benchmark; no real money was traded and nothing here is investment advice. Positive backtest results on 20 stocks and eight months should not be used to deploy capital: we show that agent behaviour can change drastically across models, and autonomous agents that churn or herd could harm users and, at scale, markets. LLM agents can also hallucinate financial facts; our design limits this by giving models only verified, point-in-time data and by executing with deterministic rules. We used commercial APIs (DeepSeek, Alibaba Model Studio, Finnhub, Yahoo Finance) within their terms; raw news text is not redistributed, only derived snapshots for reproduction. API keys are kept out of the repository. The total compute cost was modest (roughly 50M billed tokens across all experiments).
+
+\section*{Team Member Contributions}
+\textbf{Team Member 1}: TODO (e.g., environment and data pipeline, leakage audit, L1--L3, writing of Sections 3--4).
+\textbf{Team Member 2}: TODO (e.g., L4--L7 architectures, analysis and figures, writing of Sections 5--6).
+Both members designed the study, discussed results, and edited the full report.
+
+\bibliography{references}
+
+\appendix
+\section{Implementation Details}
+\label{sec:appendix}
+\paragraph{Prompts.} All agents share a system prompt stating the universe, long-only constraint, decision timing and that only information before the decision day is known; role instructions and output schemas follow the day-level data block. Scores are parsed from JSON with repair and tolerance for malformed items.
+\paragraph{Executor.} $w_i = \tfrac{E}{N}\,(1 + \tau s_i)$ with exposure $E{=}0.95$, tilt $\tau{=}1$, ranks mapped to $s_i\in[-1,1]$, cap 0.2, renormalisation, and a 1\,pp no-trade band.
+\paragraph{L7 factor language.} Fields: OHLCV, daily total return, dollar volume, EPS, P/E, revenue growth, margin, dividend yield, market cap, days since filing. Operators: rank, z-score, demean, trailing mean/std/sum/max/min/rank, delay, delta, pct\_change (windows $\le$120), abs, log, sign, min, max and arithmetic. Formulas are parsed into an AST and evaluated over a whitelist; no code is executed.
+\paragraph{Reproducibility.} Frozen data snapshots, configurations, cached LLM responses and all analysis scripts (\texttt{sbplus/}, \texttt{analysis/}) are in our repository; a replay of any run from cache reproduces it exactly.
+
+\end{document}

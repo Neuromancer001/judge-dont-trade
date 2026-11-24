@@ -1,0 +1,126 @@
+\documentclass[20pt, a0paper, landscape, margin=0mm, innermargin=12mm, blockverticalspace=10mm, colspace=12mm]{tikzposter}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\setlist{leftmargin=1.2em, itemsep=4pt, topsep=4pt}
+
+\usetheme{Simple}
+\definecolor{cmured}{HTML}{C41230}
+\definecolor{darkblue}{HTML}{2B6CB0}
+\colorlet{titlebgcolor}{cmured}
+\colorlet{titlefgcolor}{white}
+\colorlet{blocktitlebgcolor}{white}
+\colorlet{blocktitlefgcolor}{darkblue}
+\colorlet{blockbodybgcolor}{white}
+\colorlet{backgroundcolor}{white}
+
+\title{\parbox{0.9\linewidth}{\centering Judge, Don't Trade: A Leakage-Aware Study of LLM Agent Architectures for Stock Trading}}
+\author{Team Member 1 \quad Team Member 2 \qquad \normalsize 11-768 AI Agents, Carnegie Mellon University, Fall 2026}
+\institute{}
+
+\newcommand{\hl}[1]{{\color{cmured}\textbf{#1}}}
+
+\tikzposterlatexaffectionproofoff
+\begin{document}
+\maketitle[width=0.97\linewidth]
+
+\begin{columns}
+% ---------------------------------------------------------------- column 1: problem
+\column{0.31}
+\block{Question}{
+LLM trading agents keep getting more elaborate: tools, memory, analyst teams that \emph{debate}, risk managers.
+\begin{itemize}
+  \item \textbf{Does the agent architecture actually matter}, if we hold the LLM fixed?
+  \item \textbf{Can current benchmarks even tell?}
+\end{itemize}
+We vary two axes---the LLM's \textbf{role} and how agents are \textbf{coordinated}---and keep model, data, environment and evaluation fixed.
+\vspace{6mm}
+
+\centering\includegraphics[width=0.97\linewidth]{figures/design_space.pdf}
+}
+
+\block{StockBench is not enough}{
+StockBench (20 DJIA stocks, Mar--Jun 2025, daily long-only trading) has problems we found and fixed:
+\begin{itemize}
+  \item \hl{Look-ahead leak}: fundamentals are one static snapshot (AAPL P/E identical on 119/120 days) incl.\ filings published \emph{after} the window.
+  \item \hl{No statistical power}: a \textbf{random agent beats buy-and-hold in 3/3 seeds}; 83 days need 13--20\% excess to be significant.
+  \item SPY benchmark has only 14 cached days; dividend yield mis-scaled.
+\end{itemize}
+}
+
+\block{StockBench+ (ours)}{
+\begin{itemize}
+  \item \textbf{Point-in-time data}: SEC filings cut at filing date; prices \& news strictly before the decision; audited + unit-tested.
+  \item \textbf{Two windows}: dev 2025-03..06 (tariff crash) and \textbf{held-out 2026-07..10}, \emph{after both models were released} $\Rightarrow$ no memorisation; run only after freezing all designs.
+  \item \textbf{Costs} 10\,bps, no leverage; frozen, cached, exactly replayable runs.
+  \item \textbf{Signal-level metrics}: rank IC at 1/5/10/20 days, momentum-neutral IC, \textbf{market-neutral long-short}, block bootstrap.
+  \item \textbf{2 model families}: DeepSeek V4-Flash, Qwen3.5-Flash (temperature 0).
+\end{itemize}
+}
+
+% ---------------------------------------------------------------- column 2: findings 1-2
+\column{0.36}
+\block{Finding 1: LLM traders --- behaviour, not skill}{
+When the LLM sets trades (L1 single-call, L2 ReAct, L3 TradingAgents-style debate):
+\begin{itemize}
+  \item Predictive skill $\approx 0$: momentum-neutral IC$_5\in[-0.04, 0.01]$; 1-day IC \textbf{flips sign} between windows.
+  \item Behaviour differs wildly --- and \textbf{depends on the model}: same L3, DeepSeek \hl{hoards 42--46\% cash}, Qwen \hl{churns 36--45\% of the book per day} (costs 3--4\%).
+  \item L3 is the most expensive design ($\sim$3M tokens/run).
+\end{itemize}
+\centering\includegraphics[width=0.55\linewidth]{figures/behaviour.pdf}
+}
+
+\block{Finding 2: Judge, don't trade}{
+LLM scores \textbf{fundamentals only}; deterministic rules trade (tilt around equal weight, low turnover):
+\vspace{4mm}
+
+\centering
+\begin{tabular}{lcc}
+\toprule
+ & DeepSeek & Qwen \\
+\midrule
+Excess vs EW (dev / held-out) & \textbf{+2.6\% / +3.3\%} & \textbf{+1.2\% / +3.2\%} \\
+Pooled IC$_{20}$ ($t$) & \textbf{0.174 (2.59)} & 0.146 (1.75) \\
+Long-short Sharpe, 20d ($p$) & \textbf{2.71 (0.019)} & \textbf{2.39 (0.045)} \\
+Daily turnover & 0.029 & 0.034 \\
+\bottomrule
+\end{tabular}
+\vspace{4mm}
+
+\raggedright
+\begin{itemize}
+  \item Not memorisation: held-out window post-dates the models; \textbf{anonymised tickers} keep the signal (IC$_5$ 0.055$\to$0.058).
+  \item Signal \textbf{grows with horizon} (slow); close to a growth+quality+value factor (increment $t\approx1.4$).
+\end{itemize}
+\centering\includegraphics[width=0.95\linewidth]{figures/ic_decay.pdf}
+}
+
+% ---------------------------------------------------------------- column 3: findings 3-4 + takeaways
+\column{0.33}
+\block{Finding 3: Less is more}{
+Same agent, add prices \& news to fundamentals $\Rightarrow$ worse in \hl{4/4 model$\times$window} comparisons: IC$_{20}$ $0.09$--$0.20\to\approx0$, turnover $\times3$. LLM views on non-earnings news are \emph{anti}-predictive ($\rho=-0.077$).
+\vspace{4mm}
+
+\centering\includegraphics[width=0.98\linewidth]{figures/info_ablation.pdf}
+}
+
+\block{Finding 4: Adaptive agents overfit}{
+\begin{itemize}
+  \item \textbf{L7 self-evolving quant team} (propose factor $\to$ backtest $\to$ AlphaAgent-style review): best on dev (+1.3\%), \hl{$-2.2\%$ held-out}; without its reviewer, no signal and 4$\times$ turnover.
+  \item \textbf{L5 strategist}: wrote the same strategy 13 weeks in a row (anchoring), $-1.5\%$ held-out.
+  \item \textbf{Coordination by evidence $>$ debate}: L6 weights specialists by realised IC and learns to trust fundamentals (IC$_5$ 0.048 / 0.049); debate (L3) has none.
+\end{itemize}
+\centering\includegraphics[width=0.7\linewidth]{figures/longshort_heatmap.pdf}
+}
+
+\block{Takeaways}{
+\begin{enumerate}
+  \item Short single-window backtests \textbf{cannot rank} trading agents --- use point-in-time data, a post-release held-out window and signal-level / market-neutral metrics.
+  \item Letting the LLM trade changes \textbf{behaviour and cost}, not skill, and behaviour is model-dependent.
+  \item \textbf{LLMs should judge, not trade}: give them slow, structured information and let transparent rules execute.
+\end{enumerate}
+\small Limitations: 20 stocks, 169 trading days, one run per configuration, two model families. Code: \texttt{sbplus/} (StockBench+).
+}
+\end{columns}
+\end{document}
