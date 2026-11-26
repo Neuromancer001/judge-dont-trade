@@ -1,0 +1,82 @@
+{
+ "net": {
+  "cum_return": 0.04001692236678034,
+  "ann_vol": 0.12642717052531374,
+  "sharpe": 0.972158681303015,
+  "sortino": 1.3844431166494193,
+  "max_drawdown": -0.0565994575606491,
+  "excess_cum_vs_ew_bh": -0.0021102118926421554,
+  "info_ratio": -0.1290356933730089
+ },
+ "gross": {
+  "cum_return": 0.04532479928571598,
+  "ann_vol": 0.12654437538601024,
+  "sharpe": 1.089305036336799,
+  "sortino": 1.5606235355159246,
+  "max_drawdown": -0.05586094989552359
+ },
+ "trading": {
+  "avg_daily_turnover": 0.059295499547850586,
+  "total_cost_usd": 515.5530622767127,
+  "cost_drag": 0.005307876918935072,
+  "n_trades": 649,
+  "pct_days_traded": 1.0,
+  "avg_cash_weight": 0.013851488066927391
+ },
+ "decision": {
+  "n_signals": 1720,
+  "ic_mean": -0.005432744188589984,
+  "ic_tstat": -0.16892800094476135,
+  "ic_days": 86,
+  "hit_rate_xs": 0.5207547169811321,
+  "ic1_mean": -0.005432744188589984,
+  "ic1_t": -0.16892800094476135,
+  "icmn1_mean": 0.02148977093897535,
+  "icmn1_t": 0.8164004964998853,
+  "ic5_mean": 0.04683617986848993,
+  "ic5_t": 0.7951522322884558,
+  "icmn5_mean": 0.015369819898583669,
+  "icmn5_t": 0.25941833170121725
+ },
+ "vs_ew_bh_test": {
+  "mean_daily_diff_bps": -0.22094757026885256,
+  "ann_diff": -0.0055678787707750844,
+  "ci95_ann_diff": [
+   -0.1531999658611231,
+   0.13256536053623796
+  ],
+  "p_two_sided": 0.96
+ },
+ "n_days": 86,
+ "run": {
+  "window": "fresh",
+  "agent": "l1_single",
+  "model": "gemini-2.5-flash",
+  "seed": 0,
+  "temperature": 0.0,
+  "agent_args": {},
+  "tag": "",
+  "days": 86,
+  "wall_s": 493.3,
+  "parse_failures": 0
+ },
+ "usage": {
+  "calls": 86,
+  "cached_calls": 3,
+  "prompt_tokens": 1079869,
+  "completion_tokens": 108955,
+  "latency_s": 501.6199999999998,
+  "by_role": {
+   "decision": {
+    "calls": 86,
+    "prompt_tokens": 1079869,
+    "completion_tokens": 108955
+   }
+  },
+  "billed_prompt_tokens": 1043174,
+  "billed_cache_hit_tokens": 0,
+  "billed_completion_tokens": 105119,
+  "usd": 0.5963482,
+  "usd_billed": 0.5757496999999999
+ }
+}

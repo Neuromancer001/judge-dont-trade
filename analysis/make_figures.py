@@ -264,7 +264,9 @@ def table_main():
 def table_cross_model():
     lines = [r"\begin{tabular}{ll rr rr r}", r"\toprule",
              r"Model & Config & Exc.\ dev & Exc.\ held-out & IC$_{20}$ pooled ($t$) & L/S Sharpe 20d ($p$) & Turnover \\", r"\midrule"]
-    for m, ml in ((DS, "DeepSeek V4-Flash"), (QW, "Qwen3.5-Flash")):
+    models = ((DS, "DeepSeek V4-Flash"), (QW, "Qwen3.5-Flash"), ("gpt-4.1-mini", "GPT-4.1-mini"),
+              ("gemini-2.5-flash", "Gemini 2.5 Flash"))
+    for m, ml in models:
         for lab, tpl in (("L4-F fundamentals-only", "l4_ours__{m}__s0__info_fund"), ("L4 + prices \\& news", "l4_ours__{m}__s0__info_all"),
                          ("L1 single-call", "l1_single__{m}__s0"), ("L3 multi-agent", "l3_multi__{m}__s0")):
             a, b = metrics("orig", tpl, m), metrics("fresh", tpl, m)
@@ -274,9 +276,9 @@ def table_cross_model():
             parts = [backtest(pd.read_parquet(run_dir(w, tpl, m) / "decisions.parquet"), SNAP[w], 20, "rank", 10, 50)
                      for w in ("orig", "fresh")]
             st = stats(pd.concat(parts))
-            lines.append(f"{ml} & {lab} & {a['net']['excess_cum_vs_ew_bh']*100:+.1f} & {b['net']['excess_cum_vs_ew_bh']*100:+.1f} & "
+            lines.append(f"{ml if lab.startswith('L4-F') else ''} & {lab} & {a['net']['excess_cum_vs_ew_bh']*100:+.1f} & {b['net']['excess_cum_vs_ew_bh']*100:+.1f} & "
                          f"{ic:+.3f} ({t:.2f}) & {st['sharpe']:.2f} ({st['p_boot']:.3f}) & {b['trading']['avg_daily_turnover']:.3f} \\\\")
-        lines.append(r"\midrule" if m == DS else "")
+        lines.append(r"\midrule" if m != models[-1][0] else "")
     lines += [r"\bottomrule", r"\end{tabular}"]
     (TAB / "cross_model.tex").write_text("\n".join(x for x in lines if x != ""))
 

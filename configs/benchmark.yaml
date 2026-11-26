@@ -95,3 +95,32 @@ llm_profiles:
   #   model: qwen/qwen3-235b-a22b-2507
   #   api_key_env: OPENROUTER_API_KEY
   #   max_tokens: 8000
+
+  # --- Additional model families via OpenRouter (added 2026-11-23) ---
+  # Both: temperature 0 honoured (checked with provider.require_parameters), non-thinking
+  # (0 reasoning tokens), one pinned provider with no fallback so every call hits the same weights.
+  # Prices are the pinned endpoint's OpenRouter list price (USD per 1M tokens) on 2026-11-23.
+  #
+  # OpenAI GPT-4.1-mini: released 2025-04-14, published knowledge cutoff 2024-06-30 -> predates BOTH windows.
+  gpt-4.1-mini:
+    base_url: https://openrouter.ai/api/v1
+    model: openai/gpt-4.1-mini
+    api_key_env: OPENROUTER_API_KEY
+    extra_body: {provider: {only: [openai], allow_fallbacks: false, require_parameters: true}}
+    max_tokens: 8000
+    timeout_sec: 300
+    price_in: 0.40
+    price_in_cache_hit: 0.10
+    price_out: 1.60
+  # Google Gemini 2.5 Flash (GA 2025-06-17), published knowledge cutoff 2025-01 -> predates BOTH windows.
+  # Thinking disabled via OpenRouter's reasoning switch.
+  gemini-2.5-flash:
+    base_url: https://openrouter.ai/api/v1
+    model: google/gemini-2.5-flash
+    api_key_env: OPENROUTER_API_KEY
+    extra_body: {provider: {only: [google-ai-studio], allow_fallbacks: false, require_parameters: true},
+                 reasoning: {enabled: false}}
+    max_tokens: 8000
+    timeout_sec: 300
+    price_in: 0.30
+    price_out: 2.50
