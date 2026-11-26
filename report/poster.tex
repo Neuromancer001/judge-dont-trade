@@ -42,7 +42,7 @@
   \textbf{Holding the LLM fixed, does the agent \emph{architecture} matter?}\\[5mm]
   \large
   \tr{LLM as trader} $\rightarrow$ behaviour changes (cash hoarding or heavy churn), \textbf{skill $\approx$ 0}.\\[2mm]
-  \an{LLM as judge of fundamentals + rules execute} $\rightarrow$ the \textbf{only} configuration that beats equal weight in both windows, with two model families, significant market-neutrally.\\[2mm]
+  \an{LLM as judge of fundamentals + rules execute} $\rightarrow$ the \textbf{only} configuration that beats equal weight in both windows, with \textbf{four} model families, significant market-neutrally.\\[2mm]
   \rs{LLM as self-evolving researcher} $\rightarrow$ best in development, \textbf{overfits} out of sample.
 \end{minipage}
 }
@@ -72,7 +72,7 @@ Seven architectures on two axes: the LLM's \textbf{role} and how agents are \tex
 
 \block{3 \;\; StockBench+ (ours)}{
 \centering\includegraphics[width=0.92\linewidth]{figures/pipeline.pdf}
-\raggedright Models: DeepSeek V4-Flash and Qwen3.5-Flash (temperature 0); the held-out window post-dates both releases.
+\raggedright Models: DeepSeek V4-Flash, Qwen3.5-Flash, GPT-4.1-mini, Gemini 2.5 Flash (temperature 0); the held-out window post-dates all four releases.
 }
 
 % ---------------------------------------------------------------- column 2: findings 1-2
@@ -81,7 +81,8 @@ Seven architectures on two axes: the LLM's \textbf{role} and how agents are \tex
 \begin{minipage}[t]{0.47\linewidth}\vspace{0pt}
 \begin{itemize}
   \item Momentum-neutral IC$_5\in[-0.04, 0.01]$; 1-day IC \textbf{flips sign} between windows.
-  \item Behaviour \textbf{depends on the model}: same L3, DeepSeek \hl{hoards 42--46\% cash}, Qwen \hl{churns 36--45\% per day} (3--4\% costs).
+  \item Behaviour \textbf{depends on the model}: same L3, DeepSeek and GPT \hl{hoard 41--50\% cash}, Qwen \hl{churns 36--45\% per day} (3--4\% costs).
+  \item Traders' 20-day IC: $|t|<0.9$ for all four models.
   \item L3 costs $\sim$3M tokens per run.
 \end{itemize}
 \end{minipage}\hfill
@@ -95,14 +96,15 @@ LLM scores \an{fundamentals only}; deterministic rules trade.
 \vspace{3mm}
 
 \centering
-\begin{tabular}{lcc}
+\begin{tabular}{lcccc}
 \toprule
- & DeepSeek & Qwen \\
+ & DeepSeek & Qwen & GPT-4.1-mini & Gemini 2.5 \\
 \midrule
-Excess vs EW (dev / held-out) & \textbf{+2.6\% / +3.3\%} & \textbf{+1.2\% / +3.2\%} \\
-Pooled 20-day IC ($t$) & \textbf{0.174 (2.59)} & 0.146 (1.75) \\
-Long--short Sharpe, 20d ($p$) & \textbf{2.71 (0.019)} & \textbf{2.39 (0.045)} \\
-Daily turnover & 0.029 & 0.034 \\
+Excess, dev (\%) & \textbf{+2.6} & \textbf{+1.2} & \textbf{+2.3} & \textbf{+1.3} \\
+Excess, held-out (\%) & \textbf{+3.3} & \textbf{+3.2} & \textbf{+2.8} & \textbf{+2.1} \\
+Pooled 20-day IC & \textbf{0.174} & 0.146 & \textbf{0.171} & 0.141 \\
+L/S Sharpe, 20d ($p$) & \textbf{2.71} (.019) & \textbf{2.39} (.045) & \textbf{2.28} (.032) & \textbf{2.54} (.018) \\
+Daily turnover & 0.029 & 0.034 & 0.035 & 0.067 \\
 \bottomrule
 \end{tabular}
 \vspace{3mm}
@@ -111,14 +113,14 @@ Daily turnover & 0.029 & 0.034 \\
 \raggedright
 \begin{itemize}
   \item Not memorisation: post-release window; \textbf{anonymised tickers} keep the signal (IC$_5$ 0.055$\to$0.058).
-  \item A \textbf{slow} signal: 20-day IC 0.15--0.20 in both windows, growing with horizon, while trader signals vanish after a day; close to a growth+quality+value factor (increment $t\approx1.4$).
+  \item A \textbf{slow} signal: pooled 20-day IC 0.14--0.17 for all four models, growing with horizon, while trader signals vanish after a day; close to a growth+quality+value factor (increment $t\approx1.4$).
 \end{itemize}
 }
 
 % ---------------------------------------------------------------- column 3: findings 3-4 + takeaways
 \column{0.33}
 \block{6 \;\; Finding: less is more}{
-Add prices \& news to fundamentals $\Rightarrow$ worse in \hl{4/4 model$\times$window} comparisons: 20-day IC $0.09$--$0.20\to\approx0$, turnover $\times3$; LLM views on non-earnings news are \emph{anti}-predictive.
+Add prices \& news to fundamentals $\Rightarrow$ worse in \hl{8/8 model$\times$window} comparisons: pooled 20-day IC $0.14$--$0.17\to\approx0$ for all four models, turnover $\times$2--4; LLM views on non-earnings news are \emph{anti}-predictive.
 \vspace{3mm}
 
 \centering\includegraphics[width=0.98\linewidth]{figures/info_ablation.pdf}
@@ -138,7 +140,7 @@ Add prices \& news to fundamentals $\Rightarrow$ worse in \hl{4/4 model$\times$w
 \end{minipage}
 \vspace{2mm}
 
-\raggedright Long--short results are robust: the fundamentals-only analyst ranks first in \textbf{6 of 7} rebalancing/cost settings; daily rebalancing destroys every slow signal.
+\raggedright Long--short results are robust: the fundamentals-only analyst ranks first among all DeepSeek architectures in \textbf{6 of 7} rebalancing/cost settings, and first among the four central configurations in \textbf{28/28} model$\times$setting cells; daily rebalancing destroys every slow signal.
 }
 
 \block{Takeaways}{
@@ -147,7 +149,7 @@ Add prices \& news to fundamentals $\Rightarrow$ worse in \hl{4/4 model$\times$w
   \item Letting the LLM trade changes \textbf{behaviour and cost}, not skill --- and the behaviour is model-dependent.
   \item \textbf{LLMs should judge, not trade}: give them slow, structured information and let transparent rules execute.
 \end{enumerate}
-\small\color{ink2} Limitations: 20 stocks, 169 trading days, one run per configuration, two model families. Illustrations generated with Codex.
+\small\color{ink2} Limitations: 20 stocks, 169 trading days, one run per configuration; only DeepSeek ran all seven architectures. Illustrations generated with Codex.
 }
 \end{columns}
 \end{document}

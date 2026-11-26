@@ -2,7 +2,8 @@
 
 Colour semantics (validated with the dataviz palette checker; low-contrast hues always carry direct labels):
   LLM role:  trader  #eb6834 (orange) | analyst #2a78d6 (blue) | researcher #1baf7a (aqua) | baseline #8a8984 (gray)
-  Model:     DeepSeek #6250d6 (violet) | Qwen #eda100 (yellow)   [only where the model is the identity]
+  Model:     DeepSeek #6250d6 (violet) | Qwen #eda100 (yellow) | GPT-4.1-mini #c2407e (magenta) | Gemini #159a9c (teal)
+             [only where the model is the identity]
 Illustrations in figures/art/ were generated with Codex image generation.
 
     python -m analysis.make_figures_v2
@@ -27,7 +28,11 @@ from analysis.make_figures import (DS, QW, FRAMEWORKS, RUNS_DIR, SNAP, FIG, TAB,
 from sbplus.metrics import daily_returns, ew_buy_and_hold
 
 ROLE = {"trader": "#eb6834", "judge": "#2a78d6", "research": "#1baf7a", "base": "#8a8984"}
-MODEL = {DS: "#6250d6", QW: "#eda100"}
+GP, GE = "gpt-4.1-mini", "gemini-2.5-flash"
+MODELS4 = [(DS, "DeepSeek"), (QW, "Qwen"), (GP, "GPT-4.1-mini"), (GE, "Gemini")]
+SHORT = {DS: "DS", QW: "Qwen", GP: "GPT", GE: "Gem."}
+MODEL = {DS: "#6250d6", QW: "#eda100", GP: "#c2407e", GE: "#159a9c"}
+JUDGE_LS = {DS: "-", QW: "--", GP: "-.", GE: (0, (1, 1.2))}
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 ART = FIG / "art"
 
@@ -85,7 +90,7 @@ def fig_design_space():
                                     fc=tint(ROLE[role]), ec=ROLE[role], lw=2.2 if star else 0.8))
         ax.text(x + 0.43, y + 0.28, t, ha="center", va="center", fontsize=6.6, color=INK,
                 weight="bold" if star else "normal")
-    ax.text(3.72, 0.02, "★ robust out of sample (2 models × 2 windows)", ha="right", va="bottom", fontsize=6.5, color=INK2)
+    ax.text(3.72, 0.02, "★ robust out of sample (4 models × 2 windows)", ha="right", va="bottom", fontsize=6.5, color=INK2)
     save(fig, "design_space")
 
 
@@ -113,7 +118,7 @@ def fig_pipeline():
     y = 0.75
     ax.plot([0.3, 9.7], [y, y], color=INK2, lw=1)
     spans = [(0.4, 3.6, "dev window 2025-03..06\n(StockBench period; tariff crash)", "#8a8984"),
-             (6.2, 9.6, "held-out window 2026-07..10\n(after both models' release)", "#2a78d6")]
+             (6.2, 9.6, "held-out window 2026-07..10\n(after all models' release)", "#2a78d6")]
     for a, b, t, col in spans:
         ax.add_patch(FancyBboxPatch((a, y - 0.13), b - a, 0.26, boxstyle="round,pad=0,rounding_size=0.1", fc=col, ec="none", alpha=0.85))
         ax.text((a + b) / 2, y - 0.3, t, ha="center", va="top", fontsize=6.5, color=INK)
@@ -193,18 +198,17 @@ def cum_excess(w, tpl, m):
 
 
 def fig_cum_excess():
-    series = [("L4-F fundamentals (DeepSeek)", "l4_ours__{m}__s0__info_fund", DS, ROLE["judge"], "-"),
-              ("L4-F fundamentals (Qwen)", "l4_ours__{m}__s0__info_fund", QW, ROLE["judge"], "--"),
-              ("L1 single-call", "l1_single__{m}__s0", DS, ROLE["trader"], "-"),
-              ("L3 multi-agent", "l3_multi__{m}__s0", DS, ROLE["trader"], ":"),
-              ("L7 quant team", "l7_quant_team__{m}__s0", DS, ROLE["research"], "-")]
+    series = [(f"L4-F fundamentals ({ml})", "l4_ours__{m}__s0__info_fund", m, ROLE["judge"], JUDGE_LS[m]) for m, ml in MODELS4]
+    series += [("L1 single-call (DeepSeek)", "l1_single__{m}__s0", DS, ROLE["trader"], "-"),
+               ("L3 multi-agent (DeepSeek)", "l3_multi__{m}__s0", DS, ROLE["trader"], ":"),
+               ("L7 quant team (DeepSeek)", "l7_quant_team__{m}__s0", DS, ROLE["research"], "-")]
     fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.4), sharey=True)
     for ax, w, title in zip(axes, ("orig", "fresh"), ("dev window (2025)", "held-out window (2026)")):
         for lab, tpl, m, col, ls in series:
             s = cum_excess(w, tpl, m)
             if s is None:
                 continue
-            ax.plot(s.index, s.values, ls, color=col, lw=1.8, label=lab)
+            ax.plot(s.index, s.values, linestyle=ls, color=col, lw=1.8, label=lab)
         ax.axhline(0, color=INK, lw=0.8)
         ax.set_title(title, fontsize=8, color=INK)
         import matplotlib.dates as mdates
@@ -215,15 +219,15 @@ def fig_cum_excess():
             ax.text(pd.Timestamp("2025-04-06"), -3.7, "tariff shock", fontsize=6, ha="center", color=INK2)
     axes[0].set_ylabel("cumulative excess vs EW (pp)")
     h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="lower center", ncol=5, fontsize=6.3, bbox_to_anchor=(0.5, -0.1))
+    fig.legend(h, l, loc="lower center", ncol=4, fontsize=6.3, bbox_to_anchor=(0.5, -0.17))
     save(fig, "cum_excess")
 
 
 # ---------------------------------------------------------------- 6. behaviour (model is the identity)
 def fig_behaviour():
-    fig, ax = plt.subplots(figsize=(3.4, 2.5))
+    fig, ax = plt.subplots(figsize=(3.4, 2.7))
     pts = [("L1", "l1_single__{m}__s0", "o"), ("L3", "l3_multi__{m}__s0", "s"), ("L4-F", "l4_ours__{m}__s0__info_fund", "^")]
-    for m, mlab in ((DS, "DeepSeek V4-Flash"), (QW, "Qwen3.5-Flash")):
+    for m, mlab in MODELS4:
         for lab, tpl, mk in pts:
             xs, ys = [], []
             for w in ("orig", "fresh"):
@@ -233,17 +237,20 @@ def fig_behaviour():
                     ys.append(mm["trading"]["avg_cash_weight"] * 100)
             ax.plot(xs, ys, color=MODEL[m], lw=0.8, alpha=0.6)
             ax.scatter(xs, ys, marker=mk, color=MODEL[m], s=40, edgecolor="white", linewidth=1, zorder=3)
-            short = "DS" if m == DS else "Qwen"
             if lab == "L4-F":
                 if m == QW:
-                    ax.annotate("L4-F · both models\n(rules execute)", (xs[-1], ys[-1]), fontsize=6, xytext=(14, 30),
+                    ax.annotate("L4-F · all four models\n(rules execute)", (xs[-1], ys[-1]), fontsize=6, xytext=(14, 30),
                                 textcoords="offset points", color=INK, arrowprops=dict(arrowstyle="-", color=INK2, lw=0.5))
                 continue
-            off = {("L1", DS): (6, -12), ("L1", QW): (-4, -14), ("L3", DS): (6, 0), ("L3", QW): (-30, 8)}[(lab, m)]
-            ax.annotate(f"{lab} · {short}", (xs[-1], ys[-1]), fontsize=6, xytext=off, textcoords="offset points", color=INK)
+            off = {("L1", DS): (9, 1), ("L1", QW): (-4, -14), ("L3", DS): (6, 0), ("L3", QW): (-30, 8),
+                   ("L1", GP): (6, -2), ("L3", GP): (6, 2), ("L1", GE): (12, -6), ("L3", GE): (6, -3)}[(lab, m)]
+            ax.annotate(f"{lab} · {SHORT[m]}", (xs[-1], ys[-1]), fontsize=6, xytext=off, textcoords="offset points", color=INK)
     ax.set_xlabel("average daily turnover")
     ax.set_ylabel("average cash (%)")
-    ax.set_ylim(-1, 50)
+    ax.set_ylim(-1, 56)
+    from matplotlib.lines import Line2D
+    ax.legend(handles=[Line2D([], [], marker="o", ls="", color=MODEL[m], label=ml) for m, ml in MODELS4],
+              loc="center right", bbox_to_anchor=(1.0, 0.52), fontsize=6, handletextpad=0.2, borderaxespad=0.2)
     ax.text(0.98, 0.97, "● L1   ■ L3   ▲ L4-F\n(two points = two windows)", transform=ax.transAxes, ha="right", va="top", fontsize=6, color=INK2)
     save(fig, "behaviour")
 
@@ -251,16 +258,15 @@ def fig_behaviour():
 # ---------------------------------------------------------------- 7. IC decay
 def fig_ic_decay():
     H = [1, 5, 10, 20]
-    series = [("L4-F (DeepSeek)", "l4_ours__{m}__s0__info_fund", DS, ROLE["judge"], "-"),
-              ("L4-F (Qwen)", "l4_ours__{m}__s0__info_fund", QW, ROLE["judge"], "--"),
-              ("Factor, no LLM", "b0_factor_tilt__none__s0__multi", DS, ROLE["base"], "-"),
-              ("L1 single-call", "l1_single__{m}__s0", DS, ROLE["trader"], "-"),
-              ("L3 multi-agent", "l3_multi__{m}__s0", DS, ROLE["trader"], ":")]
+    series = [(f"L4-F ({ml})", "l4_ours__{m}__s0__info_fund", m, ROLE["judge"], JUDGE_LS[m]) for m, ml in MODELS4]
+    series += [("Factor, no LLM", "b0_factor_tilt__none__s0__multi", DS, ROLE["base"], "-"),
+               ("L1 single-call (DeepSeek)", "l1_single__{m}__s0", DS, ROLE["trader"], "-"),
+               ("L3 multi-agent (DeepSeek)", "l3_multi__{m}__s0", DS, ROLE["trader"], ":")]
     fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.5), sharey=True)
     for ax, w, title in zip(axes, ("orig", "fresh"), ("dev window", "held-out window")):
         for lab, tpl, m, col, ls in series:
             ys = [daily_ics(w, tpl, h, m).mean() for h in H]
-            ax.plot(H, ys, ls, marker="o", ms=4, color=col, label=lab, markeredgecolor="white")
+            ax.plot(H, ys, linestyle=ls, marker="o", ms=4, color=col, label=lab, markeredgecolor="white")
         ax.axhline(0, color=INK, lw=0.8)
         ax.set_title(title, fontsize=8)
         ax.set_xticks(H)
@@ -268,19 +274,19 @@ def fig_ic_decay():
         ax.set_xlabel("horizon h (trading days)")
     axes[0].set_ylabel("mean cross-sectional rank IC")
     h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="lower center", ncol=5, fontsize=6.3, bbox_to_anchor=(0.5, -0.17))
+    fig.legend(h, l, loc="lower center", ncol=4, fontsize=6.3, bbox_to_anchor=(0.5, -0.26))
     save(fig, "ic_decay")
 
 
 # ---------------------------------------------------------------- 8. information ablation
 def fig_info_ablation():
     rows = []
-    for m, mlab in ((DS, "DeepSeek"), (QW, "Qwen")):
+    for m, mlab in MODELS4:
         for w, wl in (("orig", "dev"), ("fresh", "held-out")):
             for t, tl in (("info_fund", "fundamentals only"), ("info_all", "+ prices & news")):
                 mm = metrics(w, "l4_ours__{m}__s0__" + t, m)
                 if mm:
-                    rows.append({"group": f"{'DS' if mlab == 'DeepSeek' else 'Qwen'}\n{'test' if wl == 'held-out' else wl}", "info": tl, "excess": mm["net"]["excess_cum_vs_ew_bh"] * 100,
+                    rows.append({"group": f"{SHORT[m]}\n{'test' if wl == 'held-out' else wl}", "info": tl, "excess": mm["net"]["excess_cum_vs_ew_bh"] * 100,
                                  "turn": mm["trading"]["avg_daily_turnover"],
                                  "ic20": daily_ics(w, "l4_ours__{m}__s0__" + t, 20, m).mean()})
     df = pd.DataFrame(rows)
@@ -293,7 +299,10 @@ def fig_info_ablation():
             ax.bar(x + (k - 0.5) * 0.38, v, 0.38, color=c, label=tl, edgecolor="white", linewidth=1)
         ax.axhline(0, color=INK, lw=0.8)
         ax.set_xticks(x)
-        ax.set_xticklabels(groups, fontsize=6.3)
+        ax.set_xticklabels([g.split(chr(10))[1] for g in groups], fontsize=5.6)
+        for i in range(0, len(groups), 2):  # model name centred under its dev/test pair
+            ax.text(i + 0.5, -0.17, groups[i].split(chr(10))[0], transform=ax.get_xaxis_transform(), ha="center",
+                    va="top", fontsize=6.3, color=INK)
         ax.set_title(lab, fontsize=8)
     h, l = axes[0].get_legend_handles_labels()
     fig.legend(h, l, loc="upper center", ncol=2, fontsize=7, bbox_to_anchor=(0.5, 1.07))

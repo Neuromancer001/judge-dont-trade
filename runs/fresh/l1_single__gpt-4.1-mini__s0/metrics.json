@@ -1,0 +1,82 @@
+{
+ "net": {
+  "cum_return": -0.0029812238942575897,
+  "ann_vol": 0.11767054247292028,
+  "sharpe": -0.016086710759791466,
+  "sortino": -0.02213801881418306,
+  "max_drawdown": -0.07062360910526078,
+  "excess_cum_vs_ew_bh": -0.045108358153680084,
+  "info_ratio": -1.5808140838537073
+ },
+ "gross": {
+  "cum_return": 0.008243148623126473,
+  "ann_vol": 0.11785217908007847,
+  "sharpe": 0.2624700219996402,
+  "sortino": 0.36551767232348353,
+  "max_drawdown": -0.0684883724806854
+ },
+ "trading": {
+  "avg_daily_turnover": 0.13008912640516648,
+  "total_cost_usd": 1117.5047300364722,
+  "cost_drag": 0.011224372517382727,
+  "n_trades": 440,
+  "pct_days_traded": 0.9418604651162791,
+  "avg_cash_weight": 0.23553433799145804
+ },
+ "decision": {
+  "n_signals": 1691,
+  "ic_mean": -0.0041864536339086475,
+  "ic_tstat": -0.13341446632623633,
+  "ic_days": 86,
+  "hit_rate_xs": 0.5170913610938471,
+  "ic1_mean": -0.008623175758912818,
+  "ic1_t": -0.2743464177919997,
+  "icmn1_mean": -0.0008826097717010092,
+  "icmn1_t": -0.03389376912320936,
+  "ic5_mean": 0.020262122250180745,
+  "ic5_t": 0.3016759774012333,
+  "icmn5_mean": -0.001808653921201723,
+  "icmn5_t": -0.03055948616467058
+ },
+ "vs_ew_bh_test": {
+  "mean_daily_diff_bps": -5.1733365925097266,
+  "ann_diff": -0.1303680821312451,
+  "ci95_ann_diff": [
+   -0.43130855641895566,
+   0.14190396663437432
+  ],
+  "p_two_sided": 0.3712
+ },
+ "n_days": 86,
+ "run": {
+  "window": "fresh",
+  "agent": "l1_single",
+  "model": "gpt-4.1-mini",
+  "seed": 0,
+  "temperature": 0.0,
+  "agent_args": {},
+  "tag": "",
+  "days": 86,
+  "wall_s": 946.9,
+  "parse_failures": 1
+ },
+ "usage": {
+  "calls": 87,
+  "cached_calls": 3,
+  "prompt_tokens": 920954,
+  "completion_tokens": 81014,
+  "latency_s": 966.8399999999999,
+  "by_role": {
+   "decision": {
+    "calls": 87,
+    "prompt_tokens": 920954,
+    "completion_tokens": 81014
+   }
+  },
+  "billed_prompt_tokens": 889834,
+  "billed_cache_hit_tokens": 0,
+  "billed_completion_tokens": 78206,
+  "usd": 0.49800400000000006,
+  "usd_billed": 0.4810632000000001
+ }
+}

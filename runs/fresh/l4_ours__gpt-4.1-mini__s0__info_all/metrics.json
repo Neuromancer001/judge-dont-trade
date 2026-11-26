@@ -1,0 +1,87 @@
+{
+ "net": {
+  "cum_return": 0.027403478931192105,
+  "ann_vol": 0.11734149784740174,
+  "sharpe": 0.7332059721294403,
+  "sortino": 1.0725363776950394,
+  "max_drawdown": -0.0570942922993799,
+  "excess_cum_vs_ew_bh": -0.01472365532823039,
+  "info_ratio": -1.27883887661245
+ },
+ "gross": {
+  "cum_return": 0.03556473175074282,
+  "ann_vol": 0.11741531178083278,
+  "sharpe": 0.9303426913917447,
+  "sortino": 1.3738008912801065,
+  "max_drawdown": -0.05574807291705308
+ },
+ "trading": {
+  "avg_daily_turnover": 0.09196856869007687,
+  "total_cost_usd": 800.1559000938937,
+  "cost_drag": 0.008161252819550572,
+  "n_trades": 485,
+  "pct_days_traded": 0.9883720930232558,
+  "avg_cash_weight": 0.05075912885617989
+ },
+ "decision": {
+  "n_signals": 1720,
+  "ic_mean": 0.0011079813274926863,
+  "ic_tstat": 0.036315675646258115,
+  "ic_days": 86,
+  "hit_rate_xs": 0.5118961788031723,
+  "ic1_mean": 0.0011079813274926863,
+  "ic1_t": 0.036315675646258115,
+  "icmn1_mean": 0.027766223954167012,
+  "icmn1_t": 1.1038290940450153,
+  "ic5_mean": 0.019122779286345173,
+  "ic5_t": 0.3160526573021969,
+  "icmn5_mean": 0.004842412288363985,
+  "icmn5_t": 0.09500945783651574
+ },
+ "vs_ew_bh_test": {
+  "mean_daily_diff_bps": -1.6841136170320106,
+  "ann_diff": -0.04243966314920667,
+  "ci95_ann_diff": [
+   -0.17528777427543543,
+   0.06679800905599349
+  ],
+  "p_two_sided": 0.5172
+ },
+ "n_days": 86,
+ "run": {
+  "window": "fresh",
+  "agent": "l4_ours",
+  "model": "gpt-4.1-mini",
+  "seed": 0,
+  "temperature": 0.0,
+  "agent_args": {
+   "score_norm": "rank",
+   "gate": false,
+   "memory": false,
+   "info": "all"
+  },
+  "tag": "info_all",
+  "days": 86,
+  "wall_s": 790.0,
+  "parse_failures": 0
+ },
+ "usage": {
+  "calls": 86,
+  "cached_calls": 3,
+  "prompt_tokens": 861391,
+  "completion_tokens": 73740,
+  "latency_s": 801.8700000000001,
+  "by_role": {
+   "analyst": {
+    "calls": 86,
+    "prompt_tokens": 861391,
+    "completion_tokens": 73740
+   }
+  },
+  "billed_prompt_tokens": 831319,
+  "billed_cache_hit_tokens": 0,
+  "billed_completion_tokens": 70997,
+  "usd": 0.4625404,
+  "usd_billed": 0.44612280000000004
+ }
+}
