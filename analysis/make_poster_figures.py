@@ -255,11 +255,26 @@ def fig_cost_skill():
     save(fig, "cost_skill")
 
 
+# extra font multiplier for figures whose poster column has spare room (applied to every text size in the figure)
+EXTRA = {"fig_leak": 1.1, "fig_info_ablation": 1.18, "fig_cost_skill": 1.15}
+
+
 def main():
+    from matplotlib.font_manager import FontProperties
+    orig = FontProperties.set_size
     OUT.mkdir(parents=True, exist_ok=True)
     for f in (fig_design_space, fig_pipeline, fig_leak, fig_cum_excess, fig_behaviour, fig_info_ablation, fig_cost_skill):
-        f()
-        print("ok", f.__name__)
+        k = EXTRA.get(f.__name__, 1.0)
+
+        def scaled(self, size, _k=k):
+            orig(self, size)
+            self._size *= _k
+        FontProperties.set_size = scaled
+        try:
+            f()
+        finally:
+            FontProperties.set_size = orig
+        print("ok", f.__name__, k)
 
 
 if __name__ == "__main__":
