@@ -1,0 +1,8 @@
+% Print version of poster.pdf for SCS poster printing: 42 x 29.7 in landscape (same aspect ratio as A0),
+% the A0 poster scaled to fit inside 0.5 in margins on every side.  Compile poster.tex first.
+\documentclass{article}
+\usepackage[paperwidth=42in, paperheight=29.7in, margin=0in]{geometry}
+\usepackage{pdfpages}
+\begin{document}
+\includepdf[pages=1, noautoscale, width=41in, height=28.7in, keepaspectratio]{poster.pdf}
+\end{document}

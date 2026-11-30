@@ -6,6 +6,11 @@
 \setlist{leftmargin=1.1em, itemsep=3pt, topsep=3pt}
 
 \usetheme{Simple}
+% tighter blocks (theme default: 1cm title and body padding) and larger body text (default \large = 24.88pt)
+\useblockstyle[titleinnersep=0.45cm, bodyinnersep=0.55cm]{Minimal}
+\makeatletter
+\renewcommand{\large}{\@setfontsize\large{27.4}{33}}
+\makeatother
 \definecolor{cmured}{HTML}{C41230}
 \definecolor{trader}{HTML}{EB6834}
 \definecolor{analyst}{HTML}{2A78D6}
@@ -19,7 +24,7 @@
 \colorlet{backgroundcolor}{white}
 
 \title{\parbox{0.92\linewidth}{\centering Judge, Don't Trade: A Leakage-Aware Study of LLM Agent Architectures for Stock Trading}}
-\author{Team Member 1 \quad Team Member 2 \qquad \normalsize 11-768 AI Agents $\cdot$ Carnegie Mellon University $\cdot$ Fall 2026}
+\author{Ziwei Wang \quad Yumeng Li \qquad \normalsize 11-768 AI Agents $\cdot$ Carnegie Mellon University $\cdot$ Fall 2026}
 \institute{}
 
 \newcommand{\hl}[1]{{\color{cmured}\textbf{#1}}}
@@ -29,15 +34,15 @@
 
 \tikzposterlatexaffectionproofoff
 \begin{document}
-\maketitle[width=0.98\linewidth]
+\maketitle[width=0.98\linewidth, titletoblockverticalspace=8mm]
 
 % ---------------------------------------------------------------- hero banner (Codex-generated illustration)
 \block[bodyoffsety=0mm, titleoffsety=0mm]{}{
 \centering
-\begin{minipage}{0.34\linewidth}
+\begin{minipage}{0.30\linewidth}
   \includegraphics[width=\linewidth]{figures/art/hero_banner.png}
 \end{minipage}\hfill
-\begin{minipage}{0.63\linewidth}
+\begin{minipage}{0.67\linewidth}
   \LARGE
   \textbf{Holding the LLM fixed, does the agent \emph{architecture} matter?}\\[5mm]
   \large
@@ -54,7 +59,7 @@
 Seven architectures on two axes: the LLM's \textbf{role} and how agents are \textbf{coordinated}. Same model, data, prompts, executor and evaluation; only the architecture varies.
 \vspace{3mm}
 
-\centering\includegraphics[width=0.78\linewidth]{figures/design_space.pdf}
+\centering\includegraphics[width=0.95\linewidth]{figures/poster/design_space.pdf}
 }
 
 \block{2 \;\; StockBench cannot rank agents}{
@@ -66,12 +71,12 @@ Seven architectures on two axes: the LLM's \textbf{role} and how agents are \tex
 \end{itemize}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.47\linewidth}\vspace{0pt}
-\includegraphics[width=\linewidth]{figures/leak_pe.pdf}
+\includegraphics[width=\linewidth]{figures/poster/leak_pe.pdf}
 \end{minipage}
 }
 
 \block{3 \;\; StockBench+ (ours)}{
-\centering\includegraphics[width=0.92\linewidth]{figures/pipeline.pdf}
+\centering\includegraphics[width=\linewidth]{figures/poster/pipeline.pdf}
 \raggedright Models: DeepSeek V4-Flash, Qwen3.5-Flash, GPT-4.1-mini, Gemini 2.5 Flash (temperature 0); the held-out window post-dates all four releases.
 }
 
@@ -80,14 +85,14 @@ Seven architectures on two axes: the LLM's \textbf{role} and how agents are \tex
 \block{4 \;\; Finding: LLM traders show behaviour, not skill}{
 \begin{minipage}[t]{0.47\linewidth}\vspace{0pt}
 \begin{itemize}
-  \item Momentum-neutral IC$_5\in[-0.04, 0.01]$; 1-day IC \textbf{flips sign} between windows.
+  \item Momentum-neutral IC$_5\approx0$ for every model's traders ($|t|<1.2$); DeepSeek's 1-day IC \textbf{flips sign} between windows.
   \item Behaviour \textbf{depends on the model}: same L3, DeepSeek and GPT \hl{hoard 41--50\% cash}, Qwen \hl{churns 36--45\% per day} (3--4\% costs).
   \item Traders' 20-day IC: $|t|<0.9$ for all four models.
   \item L3 costs $\sim$3M tokens per run.
 \end{itemize}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.51\linewidth}\vspace{0pt}
-\includegraphics[width=\linewidth]{figures/behaviour.pdf}
+\includegraphics[width=\linewidth]{figures/poster/behaviour.pdf}
 \end{minipage}
 }
 
@@ -109,11 +114,12 @@ Daily turnover & 0.029 & 0.034 & 0.035 & 0.067 \\
 \end{tabular}
 \vspace{3mm}
 
-\includegraphics[width=0.98\linewidth]{figures/cum_excess.pdf}
+\includegraphics[width=\linewidth]{figures/poster/cum_excess.pdf}
 \raggedright
 \begin{itemize}
   \item Not memorisation: post-release window; \textbf{anonymised tickers} keep the signal (IC$_5$ 0.055$\to$0.058).
   \item A \textbf{slow} signal: pooled 20-day IC 0.14--0.17 for all four models, growing with horizon, while trader signals vanish after a day; close to a growth+quality+value factor (increment $t\approx1.4$).
+  \item \textbf{Robust long--short}: first among the four central configurations in \textbf{28/28} model$\times$setting cells (7 rebalancing/cost settings), and first among all DeepSeek architectures in \textbf{6 of 7}; daily rebalancing destroys every slow signal.
 \end{itemize}
 }
 
@@ -123,11 +129,11 @@ Daily turnover & 0.029 & 0.034 & 0.035 & 0.067 \\
 Add prices \& news to fundamentals $\Rightarrow$ worse in \hl{8/8 model$\times$window} comparisons: pooled 20-day IC $0.14$--$0.17\to\approx0$ for all four models, turnover $\times$2--4; LLM views on non-earnings news are \emph{anti}-predictive.
 \vspace{3mm}
 
-\centering\includegraphics[width=0.98\linewidth]{figures/info_ablation.pdf}
+\centering\includegraphics[width=\linewidth]{figures/poster/info_ablation.pdf}
 }
 
 \block{7 \;\; Finding: adaptive agents overfit}{
-\begin{minipage}[t]{0.50\linewidth}\vspace{0pt}
+\begin{minipage}[t]{0.45\linewidth}\vspace{0pt}\raggedright
 \begin{itemize}
   \item \rs{L7 quant team}: 70 proposals, 6 accepted; best on dev (+1.3\%), \hl{$-2.2\%$ held-out}. No reviewer $\Rightarrow$ no signal, 4$\times$ turnover.
   \item \rs{L5 strategist}: same strategy 13 weeks running, $-1.5\%$ held-out.
@@ -135,12 +141,9 @@ Add prices \& news to fundamentals $\Rightarrow$ worse in \hl{8/8 model$\times$w
   \item More tokens $\neq$ more skill.
 \end{itemize}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
-\includegraphics[width=\linewidth]{figures/cost_skill.pdf}
+\begin{minipage}[t]{0.53\linewidth}\vspace{0pt}
+\includegraphics[width=\linewidth]{figures/poster/cost_skill.pdf}
 \end{minipage}
-\vspace{2mm}
-
-\raggedright Long--short results are robust: the fundamentals-only analyst ranks first among all DeepSeek architectures in \textbf{6 of 7} rebalancing/cost settings, and first among the four central configurations in \textbf{28/28} model$\times$setting cells; daily rebalancing destroys every slow signal.
 }
 
 \block{Takeaways}{
@@ -149,7 +152,7 @@ Add prices \& news to fundamentals $\Rightarrow$ worse in \hl{8/8 model$\times$w
   \item Letting the LLM trade changes \textbf{behaviour and cost}, not skill --- and the behaviour is model-dependent.
   \item \textbf{LLMs should judge, not trade}: give them slow, structured information and let transparent rules execute.
 \end{enumerate}
-\small\color{ink2} Limitations: 20 stocks, 169 trading days, one run per configuration; only DeepSeek ran all seven architectures. Illustrations generated with Codex.
+\normalsize\color{ink2} Limitations: 20 stocks, 169 trading days, one run per configuration; only DeepSeek ran all seven architectures. Illustrations generated with Codex.
 }
 \end{columns}
 \end{document}
